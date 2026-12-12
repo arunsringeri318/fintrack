@@ -6,6 +6,29 @@
     <meta name="theme-color" content="#0f172a">
     <meta name="description" content="FinTrack v5.0c - Complete Family Financial & Asset Management Hub">
     <title>FinTrack v5.0c Family Hub</title>
+    <script>
+        // Safe storage shim: sandboxed previews and some privacy modes block localStorage
+        (function () {
+            try {
+                window.localStorage.getItem('__storage_test__');
+                return;
+            } catch (e) {}
+            const memoryStore = {};
+            try {
+                Object.defineProperty(window, 'localStorage', {
+                    configurable: true,
+                    value: {
+                        getItem: key => Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : null,
+                        setItem: (key, value) => { memoryStore[key] = String(value); },
+                        removeItem: key => { delete memoryStore[key]; },
+                        clear: () => { Object.keys(memoryStore).forEach(key => delete memoryStore[key]); },
+                        key: index => Object.keys(memoryStore)[index] || null,
+                        get length() { return Object.keys(memoryStore).length; }
+                    }
+                });
+            } catch (e) {}
+        })();
+    </script>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Chart.js -->
@@ -21,7 +44,8 @@
     <link rel="manifest" href="data:application/manifest+json;utf8,%7B%22name%22%3A%22FinTrack%20v5.0c%20Family%20Hub%22%2C%22short_name%22%3A%22FinTrack%22%2C%22description%22%3A%22Complete%20Family%20Financial%20%26%20Asset%20Management%20Hub%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%230f172a%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A%2F%2Fcdn-icons-png.flaticon.com%2F512%2F7890%2F7890493.png%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fpng%22%2C%22purpose%22%3A%22any%20maskable%22%7D%5D%7D">
 
     <script>
-        tailwind.config = {
+        if (window.tailwind) {
+            tailwind.config = {
             darkMode: 'class',
             theme: {
                 extend: {
@@ -39,6 +63,7 @@
                         sans: ['Inter', 'sans-serif'],
                     }
                 }
+            }
             }
         }
     </script>
@@ -364,6 +389,10 @@
             background-color: #171717 !important;
             color: #ffffff !important;
         }
+
+        /* Upcoming Reminders card: 20px above, 10px below */
+        #dashUpcomingCard { margin-top: -4px; margin-bottom: -14px; }
+        #insuranceReminderBanner:not(.hidden) { margin-bottom: 1.5rem; }
     </style>
 </head>
 <body class="h-full flex flex-col md:flex-row font-sans antialiased overflow-hidden">
@@ -563,22 +592,21 @@
 
             <!-- View: Dashboard -->
             <section id="view-dashboard" class="tab-content space-y-6">
-                <div id="chitReminderBanner" class="hidden"></div>
                 <div id="insuranceReminderBanner" class="hidden"></div>
 
                 <!-- Upcoming Reminders Card (Top & Collapsible) -->
-                <div class="theme-card border rounded-2xl p-4 sm:p-5 space-y-3">
+                <div id="dashUpcomingCard" class="theme-card border rounded-2xl px-4 sm:px-5 py-[10px] space-y-2">
                     <button onclick="toggleCollapsible('dashUpcomingRemindersContent', 'dashUpcomingChevron')" class="w-full flex items-center justify-between text-left">
                         <h3 class="text-sm font-bold flex items-center gap-2">
                             <i class="fa-solid fa-bell text-amber-400"></i> Upcoming Reminders
                         </h3>
                         <div class="flex items-center space-x-2">
                             <span class="text-xs text-slate-400 font-semibold" id="dashUpcomingCountBadge">0 Upcoming</span>
-                            <i class="fa-solid fa-chevron-down text-slate-400 text-xs transition-transform duration-300 rotate-180" id="dashUpcomingChevron"></i>
+                            <i class="fa-solid fa-chevron-down text-slate-400 text-xs transition-transform duration-300" id="dashUpcomingChevron"></i>
                         </div>
                     </button>
-                    <div id="dashUpcomingRemindersContent" class="border-t border-slate-800/80 pt-3">
-                        <div id="dashUpcomingRemindersList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+                    <div id="dashUpcomingRemindersContent" class="hidden border-t border-slate-800/80 pt-2">
+                        <div id="dashUpcomingRemindersList" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div>
                     </div>
                 </div>
 
@@ -691,7 +719,7 @@
 
             <!-- View: Chits & Investments -->
             <section id="view-investments" class="tab-content space-y-6 hidden">
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="-mt-[20px] flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
                         <h2 class="text-xl font-black">Chit Funds, Daily Pigmy & Lending</h2>
                         <p class="text-xs text-slate-400">Manage monthly chit funds, daily pigmy deposit logs, lifted chit interest costs, and family loans.</p>
@@ -773,7 +801,7 @@
 
             <!-- View: Stocks & SIPs -->
             <section id="view-stocks" class="tab-content space-y-6 hidden">
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="-mt-[20px] flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
                         <h2 class="text-xl font-black">Broker Portfolios & SIPs</h2>
                         <p class="text-xs text-slate-400">Broker-wise equity portfolios (AngelOne, Zerodha, Anand Rathi, Others) for Self & Spouse.</p>
@@ -859,7 +887,7 @@
 
             <!-- View: FDs & Cash -->
             <section id="view-fds" class="tab-content space-y-6 hidden">
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="-mt-[20px] flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
                         <h2 class="text-xl font-black">FDs, Insurance & Cash Reserves</h2>
                         <p class="text-xs text-slate-400">Guaranteed fixed deposits, complete insurance policies (Life, Term, Health, ULIP), and liquid bank balances.</p>
@@ -954,7 +982,7 @@
 
             <!-- View: Digital IDs Vault -->
             <section id="view-digital-ids" class="tab-content space-y-6 hidden">
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="-mt-[20px] flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
                         <h2 class="text-xl font-black">Digital Vault & Important Documents</h2>
                         <p class="text-xs text-slate-400">Store Aadhaar, PAN, Vehicle RCs, Passports, Birth Certificates, and family records securely with 1-tap copy.</p>
@@ -1032,7 +1060,7 @@
 
             <!-- View: Expenses -->
             <section id="view-expenses" class="tab-content space-y-6 hidden">
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="-mt-[20px] flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
                         <h2 class="text-xl font-black">Expenses & Bills Log</h2>
                         <p class="text-xs text-slate-400">Power & mobile recharges, utility bills, and kids' fee & expense logs.</p>
@@ -1118,7 +1146,7 @@
 
             <!-- View: Net Worth -->
             <section id="view-networth" class="tab-content space-y-6 hidden">
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="-mt-[20px] flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
                         <h2 class="text-xl font-black">Consolidated Net Worth & Digital Vault</h2>
                         <p class="text-xs text-slate-400">Complete statement of Total Assets vs Liabilities, with integrated encrypted Digital Document Vault.</p>
@@ -1145,6 +1173,72 @@
                             <div class="text-lg font-black text-white" id="nwLiabilitiesTotal">₹ 0</div>
                         </div>
                     </div>
+                </div>
+
+                <!-- Monthly Earnings / Savings Tile -->
+                <div onclick="openMonthlyFlowModal()" class="theme-card border p-4 rounded-2xl space-y-3 cursor-pointer hover:border-indigo-500/50 transition active:scale-[0.99]">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="text-sm font-bold text-indigo-400 flex items-center">
+                            <i class="fa-solid fa-wallet mr-2"></i> Monthly Earnings / Savings
+                        </h3>
+                        <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider flex-shrink-0">Details <i class="fa-solid fa-chevron-right text-[9px]"></i></span>
+                    </div>
+                    <div class="flex items-end justify-between gap-3 flex-wrap">
+                        <div>
+                            <div class="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">Monthly Outflow</div>
+                            <div class="text-2xl font-black" id="mFlowTotal">₹ 0</div>
+                        </div>
+                        <div class="flex gap-2 text-right">
+                            <div class="px-2.5 py-1.5 rounded-xl bg-rose-500/10 border border-rose-500/30">
+                                <div class="text-[9px] font-bold uppercase tracking-wider text-rose-500 dark:text-rose-400">Spending</div>
+                                <div class="text-xs font-black text-rose-600 dark:text-rose-400" id="mFlowSpending">₹ 0</div>
+                            </div>
+                            <div class="px-2.5 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
+                                <div class="text-[9px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Savings</div>
+                                <div class="text-xs font-black text-emerald-600 dark:text-emerald-400" id="mFlowSavings">₹ 0</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="w-full h-1.5 rounded-full overflow-hidden flex bg-slate-200 dark:bg-slate-800">
+                        <div id="mFlowSpendBar" class="h-full bg-rose-500" style="width: 0%"></div>
+                        <div id="mFlowSaveBar" class="h-full bg-emerald-500" style="width: 0%"></div>
+                        <div id="mFlowManualBar" class="h-full bg-slate-400 dark:bg-slate-500" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Month-on-Month Net Worth Growth -->
+                <div class="theme-card border p-5 rounded-2xl space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-2 gap-2">
+                        <h3 class="text-base font-bold text-indigo-400 flex items-center">
+                            <i class="fa-solid fa-chart-line mr-2"></i> Month-on-Month Net Worth Growth
+                        </h3>
+                        <span class="text-xs text-slate-400 flex-shrink-0" id="nwHistoryCount">0 months</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+                        <div class="theme-card-sub border rounded-xl p-2.5">
+                            <div class="text-[10px] text-slate-500 dark:text-slate-400">Current Net Worth</div>
+                            <div class="font-black text-xs mt-0.5" id="nwHistCurrent">₹ 0</div>
+                        </div>
+                        <div class="theme-card-sub border rounded-xl p-2.5">
+                            <div class="text-[10px] text-slate-500 dark:text-slate-400">This Month Change</div>
+                            <div class="font-black text-xs mt-0.5" id="nwHistMonthChange">₹ 0</div>
+                        </div>
+                        <div class="theme-card-sub border rounded-xl p-2.5">
+                            <div class="text-[10px] text-slate-500 dark:text-slate-400">Avg / Month</div>
+                            <div class="font-black text-xs mt-0.5" id="nwHistAvgChange">₹ 0</div>
+                        </div>
+                        <div class="theme-card-sub border rounded-xl p-2.5">
+                            <div class="text-[10px] text-slate-500 dark:text-slate-400">Best Month</div>
+                            <div class="font-black text-xs mt-0.5 truncate" id="nwHistBestMonth">–</div>
+                        </div>
+                    </div>
+
+                    <div class="h-56 relative">
+                        <canvas id="netWorthHistoryChart"></canvas>
+                    </div>
+
+                    <div id="nwHistoryList" class="space-y-2"></div>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1552,6 +1646,69 @@
                     <button type="submit" class="w-1/2 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-xs text-white font-bold">Save Chit</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Chit Details Modal -->
+    <div id="chitDetailsModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="theme-card border w-full max-w-lg rounded-2xl p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-start border-b border-slate-800 pb-3 gap-2">
+                <div class="min-w-0">
+                    <h3 class="font-bold text-base truncate" id="chitDetailsTitle">Chit Details</h3>
+                    <p class="text-[11px] text-slate-400 truncate" id="chitDetailsSubtitle"></p>
+                </div>
+                <div class="flex items-center gap-1 flex-shrink-0">
+                    <button id="chitDetailsPrevBtn" onclick="navigateChitDetails(-1)" title="Previous Chit" class="w-7 h-7 rounded-lg border border-slate-700 text-slate-400 hover:text-amber-400 hover:border-amber-500/40 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition">
+                        <i class="fa-solid fa-chevron-left text-[10px]"></i>
+                    </button>
+                    <button id="chitDetailsNextBtn" onclick="navigateChitDetails(1)" title="Next Chit" class="w-7 h-7 rounded-lg border border-slate-700 text-slate-400 hover:text-amber-400 hover:border-amber-500/40 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition">
+                        <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                    </button>
+                    <button onclick="closeModal('chitDetailsModal')" class="text-slate-400 hover:text-white ml-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+            </div>
+            <input type="hidden" id="chitDetailsId" value="">
+            <div id="chitDetailsSummary" class="grid grid-cols-2 gap-1.5 text-xs"></div>
+            <div id="chitDetailsLifted" class="hidden"></div>
+            <div class="border-t border-slate-700/60 pt-3 space-y-2">
+                <div class="flex items-center justify-between">
+                    <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Installments</h4>
+                    <span class="text-[10px] font-semibold text-slate-500" id="chitDetailsTableHint"></span>
+                </div>
+                <div class="max-h-56 overflow-y-auto border border-slate-700/60 rounded-xl">
+                    <table class="w-full text-[10px]">
+                        <thead class="sticky top-0 bg-slate-900/95 backdrop-blur text-[8px] uppercase tracking-wider text-white">
+                            <tr>
+                                <th class="text-left px-1.5 py-2 whitespace-nowrap">Date</th>
+                                <th class="text-right px-1.5 py-2 whitespace-nowrap">Paid Amount</th>
+                                <th class="text-right px-1.5 py-2 whitespace-nowrap">Total Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="chitDetailsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-1">
+                <button onclick="closeModal('chitDetailsModal')" class="py-2.5 px-4 rounded-xl border border-slate-700 text-xs text-slate-300 hover:bg-slate-800">Close</button>
+                <button id="chitDetailsPayBtn" onclick="payChitFromDetails()" class="text-[11px] font-extrabold text-amber-600 dark:text-amber-400 hover:text-amber-500 bg-amber-500/10 border border-amber-500/30 px-3 py-2 rounded-lg transition">+ Pay Month</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Delete Chit Modal -->
+    <div id="confirmDeleteChitModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="theme-card border w-full max-w-sm rounded-2xl p-5 shadow-2xl space-y-4">
+            <div class="flex items-center space-x-2.5">
+                <div class="w-9 h-9 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-500 flex items-center justify-center flex-shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <h3 class="font-bold text-base">Delete Chit?</h3>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed" id="confirmDeleteChitMessage"></p>
+            <div class="flex gap-3 pt-1">
+                <button onclick="closeModal('confirmDeleteChitModal')" class="w-1/2 py-2.5 rounded-xl border border-slate-700 text-xs text-slate-300 hover:bg-slate-800">Cancel</button>
+                <button onclick="executeDeleteChit()" class="w-1/2 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs text-white font-bold">Delete</button>
+            </div>
         </div>
     </div>
 
@@ -2018,6 +2175,67 @@
         </div>
     </div>
 
+    <!-- Net Worth Month Detail Modal -->
+    <div id="netWorthMonthModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="theme-card border w-full max-w-md rounded-2xl p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-start border-b border-slate-800 pb-3 gap-2">
+                <div class="min-w-0">
+                    <h3 class="font-bold text-base truncate" id="nwMonthTitle">Month Details</h3>
+                    <p class="text-[11px] text-slate-400 truncate" id="nwMonthSubtitle"></p>
+                </div>
+                <button onclick="closeModal('netWorthMonthModal')" class="text-slate-400 hover:text-white flex-shrink-0"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div id="nwMonthSummary" class="grid grid-cols-2 gap-1.5"></div>
+            <div class="border-t border-slate-700/60 pt-3 space-y-2">
+                <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Asset Breakdown</h4>
+                <div id="nwMonthBreakdown" class="space-y-1.5"></div>
+            </div>
+            <div id="nwMonthLiabilities" class="hidden"></div>
+            <div class="flex justify-end pt-1">
+                <button onclick="closeModal('netWorthMonthModal')" class="py-2.5 px-4 rounded-xl border border-slate-700 text-xs text-slate-300 hover:bg-slate-800">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Monthly Earnings / Savings Breakdown Modal -->
+    <div id="monthlyFlowModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="theme-card border w-full max-w-md rounded-2xl p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-start border-b border-slate-800 pb-3 gap-2">
+                <div class="min-w-0">
+                    <h3 class="font-bold text-base">Monthly Earnings / Savings</h3>
+                    <p class="text-[11px] text-slate-400">All monthly outflows grouped into spending and savings.</p>
+                </div>
+                <button onclick="closeModal('monthlyFlowModal')" class="text-slate-400 hover:text-white flex-shrink-0"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div id="mFlowModalSummary" class="grid grid-cols-3 gap-1.5"></div>
+            <div class="border-t border-slate-700/60 pt-3 space-y-2">
+                <h4 class="text-[11px] font-bold uppercase tracking-wider text-rose-500 dark:text-rose-400">Spending</h4>
+                <div id="mFlowSpendingList" class="space-y-1.5"></div>
+            </div>
+            <div class="border-t border-slate-700/60 pt-3 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <h4 class="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Savings</h4>
+                    <label class="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+                        <input type="checkbox" id="mFlowIncludePigmy" onchange="setMonthlyFlowIncludePigmy(this.checked)" class="rounded border-slate-700 text-emerald-500 focus:ring-0">
+                        <span>Include Pigmy</span>
+                    </label>
+                </div>
+                <div id="mFlowSavingsList" class="space-y-1.5"></div>
+            </div>
+            <div class="border-t border-slate-700/60 pt-3 space-y-1.5">
+                <label for="mFlowManualInput" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Manual One-off Outflow (₹)</label>
+                <div class="flex items-center gap-2">
+                    <input type="number" min="0" step="1" id="mFlowManualInput" oninput="setMonthlyFlowManual(this.value)" placeholder="0" class="w-full theme-card-sub border rounded-xl p-2.5 text-xs focus:outline-none focus:border-indigo-500">
+                    <span class="text-[10px] text-slate-500 flex-shrink-0">Added to total</span>
+                </div>
+            </div>
+            <p class="text-[10px] text-slate-500 leading-relaxed">Pigmy is estimated at daily deposit × 30 days. Only active chits are included.</p>
+            <div class="flex justify-end pt-1">
+                <button onclick="closeModal('monthlyFlowModal')" class="py-2.5 px-4 rounded-xl border border-slate-700 text-xs text-slate-300 hover:bg-slate-800">Close</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Import JSON Modal with Dual Import Methods (File Pick & Raw Paste) -->
     <div id="importDataModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
         <div class="theme-card border w-full max-w-md rounded-2xl p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
@@ -2422,9 +2640,12 @@
                         employees: Array.isArray(cloudData.employees) ? cloudData.employees : [],
                         lending: Array.isArray(cloudData.lending) ? cloudData.lending : [],
                         liabilities: Array.isArray(cloudData.liabilities) ? cloudData.liabilities : [],
-                        snapshots: Array.isArray(cloudData.snapshots) ? cloudData.snapshots : []
+                        snapshots: Array.isArray(cloudData.snapshots) ? cloudData.snapshots : [],
+                        netWorthHistory: Array.isArray(cloudData.netWorthHistory) ? cloudData.netWorthHistory : []
                     };
                     window.appData = appData;
+                    window.backfillNetWorthHistory();
+                    window.recordNetWorthHistory();
                     localStorage.setItem('wealthtrack_pwa_data_v3', JSON.stringify(appData));
                     window.renderAllViews();
                     window.updateCloudStatusUI('synced', 'Synced');
@@ -2477,6 +2698,9 @@
 
             if (tabId === 'dashboard') {
                 window.renderCharts();
+            }
+            if (tabId === 'networth') {
+                window.renderNetWorthHistoryChart();
             }
         };
 
@@ -2562,6 +2786,8 @@
             if (ieMenu && !ieMenu.contains(e.target) && ieBtn && !ieBtn.contains(e.target)) {
                 ieMenu.classList.add('hidden');
             }
+
+            document.querySelectorAll('[id^="chitMenu-"]').forEach(menu => menu.classList.add('hidden'));
         });
 
         window.copyToClipboard = function(text) {
@@ -2622,6 +2848,7 @@
                 kid2Age: ''
             },
             snapshots: [],
+            netWorthHistory: [],
             digitalDocs: [],
             chits: [],
             pigmies: [],
@@ -2659,6 +2886,7 @@
                     if (!appData.lending) appData.lending = [];
                     if (!appData.liabilities) appData.liabilities = [];
                     if (!appData.snapshots) appData.snapshots = [];
+                    if (!Array.isArray(appData.netWorthHistory)) appData.netWorthHistory = [];
                 } catch (e) {
                     appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
                 }
@@ -2667,11 +2895,14 @@
             }
             window.autoSyncPigmyDeposits();
             window.appData = appData;
+            window.backfillNetWorthHistory();
+            window.recordNetWorthHistory();
             localStorage.setItem('wealthtrack_pwa_data_v3', JSON.stringify(appData));
         };
 
         window.saveAppData = function() {
             window.appData = appData;
+            window.recordNetWorthHistory();
             localStorage.setItem('wealthtrack_pwa_data_v3', JSON.stringify(appData));
             window.takeAutoSnapshot();
             if (rtdbConfig.autoSync) {
@@ -2700,6 +2931,7 @@
 
             const stateCopy = JSON.parse(JSON.stringify(appData));
             delete stateCopy.snapshots;
+            delete stateCopy.netWorthHistory;
 
             const autoSnap = {
                 id: 'auto_' + Date.now(),
@@ -2715,6 +2947,85 @@
                 appData.snapshots = appData.snapshots.slice(0, 15);
             }
             localStorage.setItem('wealthtrack_pwa_data_v3', JSON.stringify(appData));
+        };
+
+        /* Monthly Net Worth History */
+        window.getCurrentMonthKey = function() {
+            const now = new Date();
+            return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+        };
+
+        window.getNetWorthBreakdown = function(data) {
+            const d = data || appData || {};
+            const breakdown = {
+                stocks: (d.stocks || []).reduce((sum, s) => sum + Number(s.current || 0), 0),
+                chits: (d.chits || []).reduce((sum, c) => sum + (Number(c.monthly || 0) * Number(c.paidCount || 0)), 0),
+                pigmy: (d.pigmies || []).reduce((sum, p) => sum + Number(p.totalPaid || 0), 0),
+                fds: (d.fixedDeposits || []).reduce((sum, f) => sum + Number(f.amount || 0), 0),
+                insurance: (d.insurance || []).reduce((sum, i) => sum + Number(i.surrenderValue || 0), 0),
+                cash: (d.cashAccounts || []).reduce((sum, c) => sum + Number(c.amount || 0), 0),
+                lending: (d.lending || []).reduce((sum, l) => sum + Number(l.amount || 0), 0)
+            };
+            const assets = Object.keys(breakdown).reduce((sum, key) => sum + breakdown[key], 0);
+            const liabilities = (d.liabilities || []).reduce((sum, l) => sum + Number(l.amount || 0), 0);
+            return { breakdown, assets, liabilities, netWorth: assets - liabilities };
+        };
+
+        window.parseMonthFromSnapshotDate = function(dateStr) {
+            if (!dateStr) return null;
+            const match = String(dateStr).match(/(\d{1,2})\s+([A-Za-z]{3})[A-Za-z]*\s+(\d{4})/);
+            if (!match) return null;
+            const monthMap = { jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06', jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12' };
+            const mm = monthMap[match[2].toLowerCase()];
+            return mm ? (match[3] + '-' + mm) : null;
+        };
+
+        window.backfillNetWorthHistory = function() {
+            if (!appData) return;
+            if (!Array.isArray(appData.netWorthHistory)) appData.netWorthHistory = [];
+
+            const byMonth = {};
+            appData.netWorthHistory.forEach(entry => {
+                if (entry && entry.month) byMonth[entry.month] = entry;
+            });
+
+            // Snapshots are newest-first: the first snapshot found for a month is the latest one.
+            (appData.snapshots || []).forEach(snap => {
+                if (!snap) return;
+                const month = window.parseMonthFromSnapshotDate(snap.date);
+                if (!month || byMonth[month]) return;
+                if (snap.state && typeof snap.state === 'object') {
+                    const calc = window.getNetWorthBreakdown(snap.state);
+                    byMonth[month] = { month, netWorth: calc.netWorth, assets: calc.assets, liabilities: calc.liabilities, breakdown: calc.breakdown, recordedAt: 'snapshot' };
+                } else if (typeof snap.netWorth === 'number') {
+                    byMonth[month] = { month, netWorth: snap.netWorth, assets: Number(snap.assets) || 0, liabilities: Number(snap.liabilities) || 0, breakdown: null, recordedAt: 'snapshot' };
+                }
+            });
+
+            appData.netWorthHistory = Object.keys(byMonth).sort().map(month => byMonth[month]);
+        };
+
+        window.recordNetWorthHistory = function() {
+            if (!appData) return;
+            if (!Array.isArray(appData.netWorthHistory)) appData.netWorthHistory = [];
+
+            const month = window.getCurrentMonthKey();
+            const calc = window.getNetWorthBreakdown(appData);
+            const entry = {
+                month: month,
+                netWorth: calc.netWorth,
+                assets: calc.assets,
+                liabilities: calc.liabilities,
+                breakdown: calc.breakdown,
+                recordedAt: new Date().toISOString()
+            };
+
+            const existingIndex = appData.netWorthHistory.findIndex(e => e && e.month === month);
+            if (existingIndex !== -1) appData.netWorthHistory[existingIndex] = entry;
+            else appData.netWorthHistory.push(entry);
+
+            appData.netWorthHistory.sort((a, b) => String(a.month).localeCompare(String(b.month)));
+            if (appData.netWorthHistory.length > 60) appData.netWorthHistory = appData.netWorthHistory.slice(-60);
         };
 
         window.getFamilyProfile = function() {
@@ -2760,7 +3071,6 @@
             document.getElementById('headerNetworthDisplay').innerText = window.formatINR(netWorth);
 
             window.renderDashboardView(netWorth, stocksCurrent, totalChitsMonthly, totalStaffSalaries, totalChitsPaidValue, totalLent, aaryanTotal, atharvTotal);
-            window.renderChitReminders();
             window.renderInsuranceReminders();
             window.renderDashboardUpcomingReminders();
             window.renderInvestmentsView(totalChitsPaidValue, totalChitsMonthly, totalLiftedInterest, totalLent, totalPigmySaved);
@@ -2770,6 +3080,8 @@
             window.renderExpensesView(aaryanTotal, atharvTotal);
             window.renderEmployeesView(totalStaffSalaries);
             window.renderNetWorthView(totalAssets, totalLiabilities, netWorth, stocksCurrent, totalChitsPaidValue, totalPigmySaved, totalLent, totalFDs, totalInsuranceSurrender, totalCash);
+            window.renderNetWorthHistory();
+            window.renderMonthlyFlowTile();
             window.renderCharts();
             if (typeof window.updateProfileLabelsInUI === 'function') {
                 window.updateProfileLabelsInUI();
@@ -2812,49 +3124,6 @@
             }
         };
 
-        window.renderChitReminders = function() {
-            const banner = document.getElementById('chitReminderBanner');
-            if (!banner) return;
-
-            const today = new Date();
-            const currentDay = today.getDate();
-
-            const upcoming = (appData.chits || []).filter(c => {
-                const dueDate = Number(c.date);
-                const diff = dueDate - currentDay;
-                return diff >= 0 && diff <= 5;
-            });
-
-            if (upcoming.length === 0) {
-                banner.classList.add('hidden');
-                return;
-            }
-
-            banner.classList.remove('hidden');
-            banner.innerHTML = '<div class="theme-card-sub border border-amber-500/50 p-3 rounded-xl shadow-md mb-4 space-y-2">' +
-                '<div class="flex items-center justify-between cursor-pointer" onclick="toggleCollapsible(\'chitDueDetailsList\', \'chitDueChevron\')">' +
-                    '<div class="flex items-center space-x-2.5">' +
-                        '<div class="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-500 text-xs flex-shrink-0">' +
-                            '<i class="fa-solid fa-bell animate-bounce"></i>' +
-                        '</div>' +
-                        '<div>' +
-                            '<h4 class="font-bold text-xs text-amber-600 dark:text-amber-400 uppercase tracking-wider">Upcoming Chit Due Reminder (' + upcoming.length + ' Pending)</h4>' +
-                            '<p class="text-[11px] text-slate-300 font-medium">Click to view/hide due items</p>' +
-                        '</div>' +
-                    '</div>' +
-                    '<div class="flex items-center space-x-2">' +
-                        '<button onclick="event.stopPropagation(); switchTab(\'investments\')" class="px-2.5 py-1 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-[11px] font-bold transition shadow-sm">' +
-                            'Pay Now' +
-                        '</button>' +
-                        '<i class="fa-solid fa-chevron-down text-slate-400 text-xs transition-transform duration-300" id="chitDueChevron"></i>' +
-                    '</div>' +
-                '</div>' +
-                '<div id="chitDueDetailsList" class="hidden text-xs text-slate-200 border-t border-slate-700/60 pt-2 space-y-1">' +
-                    upcoming.map(c => '<div>• <strong>' + c.title + '</strong> (' + window.formatINR(c.monthly) + ') due on <strong>' + c.date + 'th</strong>.</div>').join('') +
-                '</div>' +
-            '</div>';
-        };
-
         window.renderInsuranceReminders = function() {
             const banner = document.getElementById('insuranceReminderBanner');
             if (!banner) return;
@@ -2875,26 +3144,21 @@
             }
 
             banner.classList.remove('hidden');
-            banner.innerHTML = '<div class="theme-card-sub border border-purple-500/50 p-3 rounded-xl shadow-md mb-4 space-y-2">' +
-                '<div class="flex items-center justify-between cursor-pointer" onclick="toggleCollapsible(\'insRenewalDetailsList\', \'insRenewalChevron\')">' +
-                    '<div class="flex items-center space-x-2.5">' +
-                        '<div class="w-7 h-7 rounded-lg bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-500 text-xs flex-shrink-0">' +
-                            '<i class="fa-solid fa-shield-halved animate-pulse"></i>' +
+            banner.innerHTML = '<div class="theme-card-sub border border-purple-500/50 rounded-xl shadow-md mb-4 overflow-hidden">' +
+                '<button type="button" onclick="toggleCollapsible(\'insRenewalDetailsList\', \'insRenewalChevron\')" class="w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-purple-500/5 transition">' +
+                    '<div class="flex items-center space-x-2.5 min-w-0">' +
+                        '<div class="w-6 h-6 rounded-lg bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-500 text-[11px] flex-shrink-0">' +
+                            '<i class="fa-solid fa-shield-halved"></i>' +
                         '</div>' +
-                        '<div>' +
-                            '<h4 class="font-bold text-xs text-purple-600 dark:text-purple-400 uppercase tracking-wider">Insurance Renewal Reminder (' + upcoming.length + ' Pending)</h4>' +
-                            '<p class="text-[11px] text-slate-300 font-medium">Click to view/hide renewal list</p>' +
-                        '</div>' +
+                        '<h4 class="font-bold text-[11px] text-purple-600 dark:text-purple-400 uppercase tracking-wider truncate">Insurance Renewal Reminder (' + upcoming.length + ' Pending)</h4>' +
                     '</div>' +
-                    '<div class="flex items-center space-x-2">' +
-                        '<button onclick="event.stopPropagation(); switchTab(\'fds\')" class="px-2.5 py-1 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-[11px] font-bold transition shadow-sm">' +
-                            'View Policies' +
-                        '</button>' +
-                        '<i class="fa-solid fa-chevron-down text-slate-400 text-xs transition-transform duration-300" id="insRenewalChevron"></i>' +
+                    '<i class="fa-solid fa-chevron-down text-slate-400 text-xs transition-transform duration-300 flex-shrink-0" id="insRenewalChevron"></i>' +
+                '</button>' +
+                '<div id="insRenewalDetailsList" class="hidden text-xs text-slate-200 border-t border-slate-700/60 px-3 py-2 space-y-2">' +
+                    '<div class="space-y-1">' +
+                        upcoming.map(i => '<div>• <strong>' + i.name + '</strong> (' + window.formatINR(i.premium) + ') renews on <strong>' + i.renewalDate + '</strong>.</div>').join('') +
                     '</div>' +
-                '</div>' +
-                '<div id="insRenewalDetailsList" class="hidden text-xs text-slate-200 border-t border-slate-700/60 pt-2 space-y-1">' +
-                    upcoming.map(i => '<div>• <strong>' + i.name + '</strong> (' + window.formatINR(i.premium) + ') renews on <strong>' + i.renewalDate + '</strong>.</div>').join('') +
+                    '<button onclick="switchTab(\'fds\')" class="w-full py-1.5 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-[11px] font-bold transition shadow-sm">View Policies</button>' +
                 '</div>' +
             '</div>';
         };
@@ -2960,7 +3224,7 @@
             if (badgeEl) badgeEl.innerText = items.length + ' Upcoming';
 
             if (items.length === 0) {
-                listEl.innerHTML = '<div class="col-span-2 text-xs text-slate-400 italic py-2 text-center">No chit installments due in the next 15 days or insurance renewals in the next 45 days.</div>';
+                listEl.innerHTML = '<div class="col-span-2 text-xs text-slate-400 italic py-1 text-center">No chit installments due in the next 15 days or insurance renewals in the next 45 days.</div>';
                 return;
             }
 
@@ -2970,22 +3234,20 @@
                 const badgeBg = isChit ? 'bg-amber-500/10 text-amber-500 border-amber-500/30' : 'bg-purple-500/10 text-purple-400 border-purple-500/30';
                 const targetTab = isChit ? 'investments' : 'fds';
 
-                return '<div onclick="switchTab(\'' + targetTab + '\')" class="theme-card-sub border p-3.5 rounded-xl flex items-center justify-between gap-3 cursor-pointer hover:border-indigo-500/50 transition">' +
-                    '<div class="flex items-center space-x-3 min-w-0">' +
-                        '<div class="w-9 h-9 rounded-xl bg-slate-800/80 border border-slate-700/60 flex items-center justify-center flex-shrink-0">' +
-                            '<i class="fa-solid ' + iconClass + ' text-sm"></i>' +
+                return '<div onclick="switchTab(\'' + targetTab + '\')" class="theme-card-sub border p-2.5 rounded-xl flex items-center justify-between gap-2 cursor-pointer hover:border-indigo-500/50 transition">' +
+                    '<div class="flex items-center space-x-2 min-w-0">' +
+                        '<div class="w-8 h-8 rounded-lg bg-slate-800/80 border border-slate-700/60 flex items-center justify-center flex-shrink-0">' +
+                            '<i class="fa-solid ' + iconClass + ' text-xs"></i>' +
                         '</div>' +
                         '<div class="min-w-0">' +
-                            '<div class="flex items-center gap-1.5">' +
-                                '<h4 class="font-bold text-xs truncate">' + item.title + '</h4>' +
-                            '</div>' +
-                            '<p class="text-[10px] text-slate-400 truncate mt-0.5">' + item.subtitle + '</p>' +
-                            '<span class="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold border ' + badgeBg + '">' + item.dueLabel + '</span>' +
+                            '<h4 class="font-bold text-xs truncate">' + item.title + '</h4>' +
+                            '<p class="text-[10px] text-slate-400 truncate">' + item.subtitle + '</p>' +
+                            '<span class="inline-block mt-0.5 px-1.5 py-0 rounded text-[9px] font-bold border ' + badgeBg + '">' + item.dueLabel + '</span>' +
                         '</div>' +
                     '</div>' +
                     '<div class="text-right flex-shrink-0">' +
-                        '<div class="text-xs font-black ' + (isChit ? 'text-amber-500 dark:text-amber-400' : 'text-purple-500 dark:text-purple-400') + '">' + window.formatINR(item.amount) + '</div>' +
-                        '<span class="text-[10px] text-indigo-400 font-semibold hover:underline">View <i class="fa-solid fa-arrow-right text-[9px]"></i></span>' +
+                        '<div class="text-[11px] font-black ' + (isChit ? 'text-amber-500 dark:text-amber-400' : 'text-purple-500 dark:text-purple-400') + '">' + window.formatINR(item.amount) + '</div>' +
+                        '<span class="text-[9px] text-indigo-400 font-semibold hover:underline">View <i class="fa-solid fa-arrow-right text-[8px]"></i></span>' +
                     '</div>' +
                 '</div>';
             }).join('');
@@ -3016,33 +3278,33 @@
                     chitsContainer.innerHTML = '<p class="text-xs text-slate-500 col-span-2 italic">No active chit funds found.</p>';
                 } else {
                     chitsContainer.innerHTML = appData.chits.map(c => {
-                        const totalPaid = c.monthly * c.paidCount;
-                        const pct = ((c.paidCount / c.months) * 100).toFixed(0);
+                        const paidCount = Math.min(Number(c.paidCount) || 0, Number(c.months) || 0);
+                        const months = Number(c.months) || 0;
+                        const totalPaid = (Number(c.monthly) || 0) * paidCount;
+                        const pct = months > 0 ? ((paidCount / months) * 100).toFixed(0) : '0';
+                        const isComplete = paidCount >= months;
 
-                        return '<div class="theme-card-sub border rounded-2xl p-4 space-y-3 relative overflow-hidden">' +
-                               '<div class="flex justify-between items-start">' +
-                               '<div><h4 class="font-bold text-sm">' + c.title + '</h4>' +
-                               '<p class="text-[11px] text-slate-500 dark:text-slate-400">Organizer: ' + c.organizer + ' | Commence: ' + (c.commenceDate || 'N/A') + '</p></div>' +
-                               '<div class="flex space-x-1">' +
-                               '<button onclick="openEditChitModal(\'' + c.id + '\')" title="Edit Chit" class="p-1.5 text-slate-400 hover:text-amber-400"><i class="fa-solid fa-pen-to-square text-xs"></i></button>' +
-                               '<button onclick="deleteItem(\'chits\', \'' + c.id + '\')" title="Delete Chit" class="p-1.5 text-slate-400 hover:text-rose-400"><i class="fa-solid fa-trash text-xs"></i></button>' +
-                               '</div></div>' +
+                        return '<div onclick="openChitDetailsModal(\'' + c.id + '\')" class="theme-card-sub border rounded-2xl p-4 space-y-3 relative cursor-pointer hover:border-amber-500/50 transition active:scale-[0.99]">' +
+                               '<div class="flex justify-between items-start gap-2">' +
+                               '<div class="min-w-0"><h4 class="font-bold text-sm truncate">' + c.title + '</h4>' +
+                               '<p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Organizer: ' + c.organizer + '</p></div>' +
+                               '<div class="relative flex-shrink-0" onclick="event.stopPropagation()">' +
+                               '<button onclick="toggleChitMenu(event, \'' + c.id + '\')" title="More Actions" class="p-1.5 rounded-lg text-slate-400 hover:text-amber-400 hover:bg-slate-500/10 transition"><i class="fa-solid fa-ellipsis-vertical text-xs"></i></button>' +
+                               '<div id="chitMenu-' + c.id + '" class="hidden absolute right-0 mt-1 w-32 theme-card border rounded-xl shadow-2xl z-20 p-1 space-y-0.5">' +
+                               '<button onclick="openEditChitModal(\'' + c.id + '\')" class="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-amber-500/10 hover:text-amber-500 flex items-center gap-2 transition"><i class="fa-solid fa-pen-to-square text-[10px]"></i> Edit Chit</button>' +
+                               '<button onclick="confirmDeleteChit(\'' + c.id + '\')" class="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-rose-500 hover:bg-rose-500/10 flex items-center gap-2 transition"><i class="fa-solid fa-trash text-[10px]"></i> Delete Chit</button>' +
+                               '</div></div></div>' +
                                '<div class="grid grid-cols-2 gap-2 text-xs pt-1 border-t border-slate-300 dark:border-slate-800/80">' +
-                               '<div><span class="text-[10px] text-slate-500 dark:text-slate-400">Total Chit Value:</span><div class="font-black">' + window.formatINR(c.value) + '</div></div>' +
                                '<div><span class="text-[10px] text-slate-500 dark:text-slate-400">Monthly Installment:</span><div class="font-black text-amber-500 dark:text-amber-400">' + window.formatINR(c.monthly) + '</div></div>' +
-                               '<div><span class="text-[10px] text-slate-500 dark:text-slate-400">Paid Installments:</span><div class="font-bold text-slate-800 dark:text-slate-200">' + c.paidCount + ' / ' + c.months + ' months (' + pct + '%)</div></div>' +
-                               '<div><span class="text-[10px] text-slate-500 dark:text-slate-400">Accumulated Paid Pool:</span><div class="font-black text-emerald-600 dark:text-emerald-400">' + window.formatINR(totalPaid) + '</div></div>' +
+                               '<div><span class="text-[10px] text-slate-500 dark:text-slate-400">Accumulated Paid:</span><div class="font-black text-emerald-600 dark:text-emerald-400">' + window.formatINR(totalPaid) + '</div></div>' +
                                '</div>' +
-                               (c.isLifted ? '<div class="bg-amber-500/10 border border-amber-500/30 p-2.5 rounded-xl flex justify-between items-center text-xs">' +
-                               '<span class="text-amber-600 dark:text-amber-300 font-bold"><i class="fa-solid fa-gavel mr-1"></i> Lifted: ' + window.formatINR(c.liftedAmount) + '</span>' +
-                               '<span class="text-rose-500 dark:text-rose-400 font-black">Interest: ' + window.formatINR(c.monthlyInterest) + '/mo</span>' +
-                               '</div>' : '') +
                                '<div class="w-full bg-slate-200 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">' +
                                '<div class="bg-amber-500 h-full" style="width: ' + pct + '%"></div>' +
                                '</div>' +
-                               '<div class="flex justify-end pt-1">' +
-                               '<button onclick="incrementChitPaid(\'' + c.id + '\')" class="text-[11px] font-extrabold text-amber-600 dark:text-amber-400 hover:text-amber-500 bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 rounded-lg transition">' +
-                               '+ Pay Month (' + (c.paidCount + 1) + '/' + c.months + ')' +
+                               '<div class="flex items-center justify-between pt-1 gap-2">' +
+                               '<span class="text-[10px] font-bold text-slate-500 dark:text-slate-400">' + paidCount + ' / ' + months + ' months paid (' + pct + '%)</span>' +
+                               '<button onclick="event.stopPropagation(); incrementChitPaid(\'' + c.id + '\')" ' + (isComplete ? 'disabled' : '') + ' class="text-[11px] font-extrabold text-amber-600 dark:text-amber-400 hover:text-amber-500 bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 rounded-lg transition ' + (isComplete ? 'opacity-40 cursor-not-allowed' : '') + '">' +
+                               (isComplete ? 'Completed' : '+ Pay Month (' + (paidCount + 1) + '/' + months + ')') +
                                '</button></div></div>';
                     }).join('');
                 }
@@ -3597,7 +3859,331 @@
             }
         };
 
+        /* Monthly Net Worth Growth Renderers */
+        let netWorthHistoryChartInstance = null;
+        const NET_WORTH_ASSET_LABELS = {
+            stocks: 'Stocks & Mutual Funds',
+            chits: 'Chit Funds Paid Pool',
+            pigmy: 'Daily Pigmy Deposits',
+            fds: 'Fixed Deposits',
+            insurance: 'Insurance Surrender',
+            cash: 'Bank & Cash Reserves',
+            lending: 'Family Loans Outstanding'
+        };
+
+        window.formatMonthLabel = function(month) {
+            const parts = String(month || '').split('-');
+            const date = new Date(Number(parts[0]), Number(parts[1]) - 1, 1);
+            if (isNaN(date.getTime())) return month;
+            return date.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
+        };
+
+        window.getSortedNetWorthHistory = function() {
+            return ((appData && appData.netWorthHistory) || [])
+                .filter(entry => entry && entry.month)
+                .slice()
+                .sort((a, b) => String(a.month).localeCompare(String(b.month)));
+        };
+
+        window.renderNetWorthHistory = function() {
+            const history = window.getSortedNetWorthHistory();
+            const countEl = document.getElementById('nwHistoryCount');
+            if (countEl) countEl.innerText = history.length + (history.length === 1 ? ' month' : ' months');
+
+            const setText = (id, text) => { const el = document.getElementById(id); if (el) el.innerText = text; };
+            const current = history.length ? history[history.length - 1] : null;
+            const previous = history.length > 1 ? history[history.length - 2] : null;
+            const currentChange = current && previous ? current.netWorth - previous.netWorth : 0;
+
+            const changes = history.slice(1).map((entry, index) => entry.netWorth - history[index].netWorth);
+            const average = changes.length ? changes.reduce((sum, value) => sum + value, 0) / changes.length : 0;
+            const best = history.slice(1)
+                .map((entry, index) => ({ month: entry.month, change: entry.netWorth - history[index].netWorth }))
+                .sort((a, b) => b.change - a.change)[0];
+
+            setText('nwHistCurrent', window.formatINR(current ? current.netWorth : 0));
+
+            const changeEl = document.getElementById('nwHistMonthChange');
+            if (changeEl) {
+                changeEl.innerText = (currentChange >= 0 ? '↑ ' : '↓ ') + window.formatINR(Math.abs(currentChange));
+                changeEl.className = 'font-black text-xs mt-0.5 ' + (currentChange >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500 dark:text-rose-400');
+            }
+            setText('nwHistAvgChange', (average >= 0 ? '↑ ' : '↓ ') + window.formatINR(Math.abs(average)));
+            setText('nwHistBestMonth', best && best.change > 0 ? (window.formatMonthLabel(best.month) + ' · ' + window.formatINR(best.change)) : '–');
+
+            const listEl = document.getElementById('nwHistoryList');
+            if (!listEl) return;
+
+            if (history.length === 0) {
+                listEl.innerHTML = '<p class="text-xs text-slate-500 italic py-2 text-center">Monthly history will appear here as you use the app.</p>';
+            } else {
+                const rows = history.map((entry, index) => {
+                    const prevEntry = index > 0 ? history[index - 1] : null;
+                    const delta = prevEntry ? entry.netWorth - prevEntry.netWorth : null;
+                    const pct = prevEntry && prevEntry.netWorth !== 0 ? (delta / Math.abs(prevEntry.netWorth)) * 100 : null;
+                    let deltaHtml;
+                    if (delta === null) {
+                        deltaHtml = '<span class="text-[10px] font-bold text-slate-500">Baseline</span>';
+                    } else {
+                        deltaHtml = '<span class="text-[11px] font-black ' + (delta >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500 dark:text-rose-400') + '">' +
+                            (delta >= 0 ? '↑ ' : '↓ ') + window.formatINR(Math.abs(delta)) +
+                            (pct !== null ? ' <span class="text-[9px] font-bold opacity-80">(' + (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%)</span>' : '') +
+                        '</span>';
+                    }
+                    return '<div onclick="openNetWorthMonthModal(\'' + entry.month + '\')" class="theme-card-sub border rounded-xl px-3 py-2 flex items-center justify-between gap-2 cursor-pointer hover:border-indigo-500/50 transition">' +
+                        '<div class="min-w-0">' +
+                            '<div class="font-bold text-xs truncate">' + window.formatMonthLabel(entry.month) + '</div>' +
+                            '<div class="text-[10px] text-slate-500 dark:text-slate-400 truncate">Assets ' + window.formatINR(entry.assets) + ' · Debt ' + window.formatINR(entry.liabilities) + '</div>' +
+                        '</div>' +
+                        '<div class="text-right flex-shrink-0">' +
+                            '<div class="font-black text-xs">' + window.formatINR(entry.netWorth) + '</div>' +
+                            deltaHtml +
+                        '</div>' +
+                    '</div>';
+                });
+                listEl.innerHTML = rows.reverse().join('');
+            }
+
+            const networthSection = document.getElementById('view-networth');
+            if (networthSection && !networthSection.classList.contains('hidden')) {
+                window.renderNetWorthHistoryChart();
+            }
+        };
+
+        window.renderNetWorthHistoryChart = function() {
+            if (typeof Chart === 'undefined') return;
+            const canvas = document.getElementById('netWorthHistoryChart');
+            if (!canvas) return;
+
+            const history = window.getSortedNetWorthHistory();
+            if (netWorthHistoryChartInstance) {
+                netWorthHistoryChartInstance.destroy();
+                netWorthHistoryChartInstance = null;
+            }
+            if (history.length === 0) return;
+
+            const labels = history.map(entry => window.formatMonthLabel(entry.month));
+            const netWorthSeries = history.map(entry => entry.netWorth);
+            const changeSeries = history.map((entry, index) => index === 0 ? 0 : entry.netWorth - history[index - 1].netWorth);
+            const barColors = changeSeries.map(value => value >= 0 ? 'rgba(16, 185, 129, 0.55)' : 'rgba(244, 63, 94, 0.55)');
+
+            netWorthHistoryChartInstance = new Chart(canvas, {
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            type: 'line',
+                            label: 'Net Worth',
+                            data: netWorthSeries,
+                            borderColor: '#6366f1',
+                            backgroundColor: 'rgba(99, 102, 241, 0.12)',
+                            fill: true,
+                            tension: 0.35,
+                            pointRadius: 3,
+                            pointBackgroundColor: '#6366f1',
+                            borderWidth: 2,
+                            yAxisID: 'y'
+                        },
+                        {
+                            type: 'bar',
+                            label: 'Monthly Change',
+                            data: changeSeries,
+                            backgroundColor: barColors,
+                            borderRadius: 4,
+                            barPercentage: 0.6,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 10, weight: 'bold' }, boxWidth: 10, usePointStyle: true } },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => ctx.dataset.label + ': ' + window.formatINR(ctx.parsed.y)
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 9 } } },
+                        y: { position: 'left', grid: { color: 'rgba(148, 163, 184, 0.1)' }, ticks: { color: '#94a3b8', font: { size: 9 }, callback: value => window.formatINR(value) } },
+                        y1: { position: 'right', grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 9 }, callback: value => window.formatINR(value) } }
+                    }
+                }
+            });
+        };
+
+        window.openNetWorthMonthModal = function(month) {
+            const history = window.getSortedNetWorthHistory();
+            const index = history.findIndex(entry => entry.month === month);
+            if (index === -1) return;
+
+            const entry = history[index];
+            const previous = index > 0 ? history[index - 1] : null;
+            const delta = previous ? entry.netWorth - previous.netWorth : null;
+            const pct = previous && previous.netWorth !== 0 ? (delta / Math.abs(previous.netWorth)) * 100 : null;
+
+            document.getElementById('nwMonthTitle').innerText = window.formatMonthLabel(month);
+            document.getElementById('nwMonthSubtitle').innerText = month === window.getCurrentMonthKey() ? 'Current month · live data' : 'Recorded month';
+
+            const cell = (label, value, valueClass) =>
+                '<div class="theme-card-sub border rounded-lg px-2 py-1.5">' +
+                    '<div class="text-[9px] text-slate-500 dark:text-slate-400">' + label + '</div>' +
+                    '<div class="font-black text-[11px] ' + (valueClass || '') + '">' + value + '</div>' +
+                '</div>';
+
+            document.getElementById('nwMonthSummary').innerHTML =
+                cell('Net Worth', window.formatINR(entry.netWorth), entry.netWorth >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500') +
+                cell('Change', delta === null ? 'Baseline' : (delta >= 0 ? '↑ ' : '↓ ') + window.formatINR(Math.abs(delta)) + (pct !== null ? ' (' + (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%)' : ''), delta === null ? '' : (delta >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500')) +
+                cell('Total Assets', window.formatINR(entry.assets)) +
+                cell('Liabilities', window.formatINR(entry.liabilities), 'text-rose-500');
+
+            const breakdownEl = document.getElementById('nwMonthBreakdown');
+            if (entry.breakdown) {
+                breakdownEl.innerHTML = Object.keys(NET_WORTH_ASSET_LABELS).map(key => {
+                    const value = Number(entry.breakdown[key] || 0);
+                    return '<div class="flex justify-between items-center text-xs px-2 py-1 rounded-lg theme-card-sub border">' +
+                        '<span class="text-slate-600 dark:text-slate-300 font-semibold">' + NET_WORTH_ASSET_LABELS[key] + '</span>' +
+                        '<span class="font-black text-emerald-600 dark:text-emerald-400">' + window.formatINR(value) + '</span>' +
+                    '</div>';
+                }).join('');
+            } else {
+                breakdownEl.innerHTML = '<p class="text-xs text-slate-500 italic">Breakdown not available for this month.</p>';
+            }
+
+            window.openModal('netWorthMonthModal');
+        };
+
+        /* Monthly Earnings / Savings */
+        window.getMonthlyFlowIncludePigmy = function() {
+            try {
+                return localStorage.getItem('fintrack_monthly_flow_include_pigmy') !== 'false';
+            } catch (e) {
+                return true;
+            }
+        };
+
+        window.setMonthlyFlowIncludePigmy = function(include) {
+            try {
+                localStorage.setItem('fintrack_monthly_flow_include_pigmy', include ? 'true' : 'false');
+            } catch (e) {}
+            window.renderMonthlyFlowTile();
+            window.refreshMonthlyFlowModal();
+        };
+
+        window.getMonthlyFlowManual = function() {
+            try {
+                const value = Number(localStorage.getItem('fintrack_monthly_flow_manual')) || 0;
+                return Math.max(value, 0);
+            } catch (e) {
+                return 0;
+            }
+        };
+
+        window.setMonthlyFlowManual = function(value) {
+            const amount = Math.max(Number(value) || 0, 0);
+            try {
+                localStorage.setItem('fintrack_monthly_flow_manual', String(amount));
+            } catch (e) {}
+            window.renderMonthlyFlowTile();
+            window.refreshMonthlyFlowModal();
+        };
+
+        window.getMonthlyFlowBreakdown = function() {
+            const d = appData || {};
+            const rechargeTotal = (d.expenses || [])
+                .filter(expense => expense.category === 'recharges')
+                .reduce((sum, expense) => sum + Number(expense.amount || 0), 0);
+
+            const staffTotal = (d.employees || []).reduce((sum, employee) => sum + Number(employee.salary || 0), 0);
+            const activeChits = (d.chits || []).filter(chit => Number(chit.paidCount || 0) < Number(chit.months || 0));
+            const chitsTotal = activeChits.reduce((sum, chit) => sum + Number(chit.monthly || 0), 0);
+            const pigmyDaily = (d.pigmies || []).reduce((sum, pigmy) => sum + Number(pigmy.dailyAmount || 0), 0);
+            const pigmyTotal = pigmyDaily * 30;
+
+            const spendingItems = [
+                { label: 'Utilities / Recharges', amount: rechargeTotal, meta: 'Monthly bills' },
+                { label: 'Staff Salaries', amount: staffTotal, meta: (d.employees || []).length + ' staff' }
+            ];
+            const savingsItems = [
+                { label: 'Chit Funds', amount: chitsTotal, meta: activeChits.length + ' active' }
+            ];
+            if (window.getMonthlyFlowIncludePigmy()) {
+                savingsItems.push({ label: 'Daily Pigmy', amount: pigmyTotal, meta: window.formatINR(pigmyDaily) + '/day × 30' });
+            }
+
+            const spending = spendingItems.reduce((sum, item) => sum + item.amount, 0);
+            const savings = savingsItems.reduce((sum, item) => sum + item.amount, 0);
+            const manual = window.getMonthlyFlowManual();
+
+            return { spendingItems, savingsItems, spending, savings, manual, total: spending + savings + manual };
+        };
+
+        window.renderMonthlyFlowTile = function() {
+            const flow = window.getMonthlyFlowBreakdown();
+            const setText = (id, text) => { const el = document.getElementById(id); if (el) el.innerText = text; };
+            setText('mFlowTotal', window.formatINR(flow.total));
+            setText('mFlowSpending', window.formatINR(flow.spending));
+            setText('mFlowSavings', window.formatINR(flow.savings));
+
+            const spendBar = document.getElementById('mFlowSpendBar');
+            const saveBar = document.getElementById('mFlowSaveBar');
+            const manualBar = document.getElementById('mFlowManualBar');
+            const spendPct = flow.total > 0 ? (flow.spending / flow.total) * 100 : 0;
+            const savePct = flow.total > 0 ? (flow.savings / flow.total) * 100 : 0;
+            const manualPct = flow.total > 0 ? (flow.manual / flow.total) * 100 : 0;
+            if (spendBar) spendBar.style.width = spendPct.toFixed(1) + '%';
+            if (saveBar) saveBar.style.width = savePct.toFixed(1) + '%';
+            if (manualBar) manualBar.style.width = manualPct.toFixed(1) + '%';
+        };
+
+        window.refreshMonthlyFlowModal = function() {
+            const flow = window.getMonthlyFlowBreakdown();
+            const cell = (label, value, valueClass) =>
+                '<div class="theme-card-sub border rounded-lg px-2 py-1.5">' +
+                    '<div class="text-[9px] text-slate-500 dark:text-slate-400">' + label + '</div>' +
+                    '<div class="font-black text-[11px] ' + (valueClass || '') + '">' + value + '</div>' +
+                '</div>';
+
+            document.getElementById('mFlowModalSummary').innerHTML =
+                cell('Total Outflow', window.formatINR(flow.total)) +
+                cell('Spending', window.formatINR(flow.spending), 'text-rose-500 dark:text-rose-400') +
+                cell('Savings', window.formatINR(flow.savings), 'text-emerald-600 dark:text-emerald-400');
+
+            const renderRows = (items, isSavings) => items.map(item => {
+                const pct = flow.total > 0 ? (item.amount / flow.total) * 100 : 0;
+                const barColor = isSavings ? 'bg-emerald-500' : 'bg-rose-500';
+                const textColor = isSavings ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500 dark:text-rose-400';
+                return '<div class="theme-card-sub border rounded-lg px-2.5 py-1.5 space-y-1">' +
+                    '<div class="flex justify-between items-center gap-2 text-xs">' +
+                        '<span class="font-semibold text-slate-600 dark:text-slate-300 truncate">' + item.label + '</span>' +
+                        '<span class="font-black flex-shrink-0 ' + textColor + '">' + window.formatINR(item.amount) + '</span>' +
+                    '</div>' +
+                    '<div class="flex items-center gap-2">' +
+                        '<div class="flex-1 h-1 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full ' + barColor + '" style="width: ' + pct.toFixed(1) + '%"></div></div>' +
+                        '<span class="text-[9px] font-bold text-slate-500 flex-shrink-0">' + item.meta + '</span>' +
+                    '</div>' +
+                '</div>';
+            }).join('');
+
+            document.getElementById('mFlowSpendingList').innerHTML = renderRows(flow.spendingItems, false);
+            document.getElementById('mFlowSavingsList').innerHTML = renderRows(flow.savingsItems, true);
+        };
+
+        window.openMonthlyFlowModal = function() {
+            const pigmyCheckbox = document.getElementById('mFlowIncludePigmy');
+            if (pigmyCheckbox) pigmyCheckbox.checked = window.getMonthlyFlowIncludePigmy();
+            const manualInput = document.getElementById('mFlowManualInput');
+            if (manualInput) manualInput.value = window.getMonthlyFlowManual() || '';
+            window.refreshMonthlyFlowModal();
+            window.openModal('monthlyFlowModal');
+        };
+
         window.renderCharts = function() {
+            if (typeof Chart === 'undefined') return;
             const ctx1 = document.getElementById('assetDistributionChart');
             if (!ctx1) return;
 
@@ -3717,6 +4303,7 @@
 
             const stateCopy = JSON.parse(JSON.stringify(appData));
             delete stateCopy.snapshots;
+            delete stateCopy.netWorthHistory;
 
             const snap = {
                 id: 'snap_' + Date.now(),
@@ -3739,9 +4326,11 @@
             if (!snap || !snap.state) return;
 
             const currentSnapshots = [...appData.snapshots];
+            const currentHistory = appData.netWorthHistory || [];
             
             appData = JSON.parse(JSON.stringify(snap.state));
             appData.snapshots = currentSnapshots;
+            appData.netWorthHistory = currentHistory;
 
             window.saveAppData();
             window.renderAllViews();
@@ -3866,6 +4455,155 @@
                 window.renderAllViews();
                 window.showToast("Chit payment logged for " + chit.title);
             }
+        };
+
+        window.toggleChitMenu = function(event, id) {
+            if (event) event.stopPropagation();
+            document.querySelectorAll('[id^="chitMenu-"]').forEach(menu => {
+                if (menu.id !== 'chitMenu-' + id) menu.classList.add('hidden');
+            });
+            const menu = document.getElementById('chitMenu-' + id);
+            if (menu) menu.classList.toggle('hidden');
+        };
+
+        window.openChitDetailsModal = function(id) {
+            const chit = (appData.chits || []).find(c => c.id === id);
+            if (!chit) return;
+
+            const months = Number(chit.months) || 0;
+            const monthly = Number(chit.monthly) || 0;
+            const paidCount = Math.min(Number(chit.paidCount) || 0, months);
+            const totalPaid = monthly * paidCount;
+            const dueDay = Math.min(Math.max(Number(chit.date) || 1, 1), 31);
+
+            document.getElementById('chitDetailsId').value = chit.id;
+            document.getElementById('chitDetailsTitle').innerText = chit.title;
+            document.getElementById('chitDetailsSubtitle').innerText = 'Organizer: ' + (chit.organizer || 'N/A');
+
+            const chitList = appData.chits || [];
+            const currentIndex = chitList.findIndex(c => c.id === chit.id);
+            const prevBtn = document.getElementById('chitDetailsPrevBtn');
+            const nextBtn = document.getElementById('chitDetailsNextBtn');
+            if (prevBtn) prevBtn.disabled = currentIndex <= 0;
+            if (nextBtn) nextBtn.disabled = currentIndex === -1 || currentIndex >= chitList.length - 1;
+
+            const formatShortDate = (val) => {
+                if (!val) return 'N/A';
+                const d = new Date(val + 'T00:00:00');
+                if (isNaN(d.getTime())) return val;
+                const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+                return String(d.getDate()).padStart(2, '0') + ' ' + months[d.getMonth()] + ' ' + String(d.getFullYear()).slice(-2);
+            };
+
+            const summaryCell = (label, value, valueClass) =>
+                '<div class="theme-card-sub border rounded-lg px-2 py-1">' +
+                    '<div class="text-[9px] text-slate-500 dark:text-slate-400">' + label + '</div>' +
+                    '<div class="font-black text-[11px] ' + (valueClass || '') + '">' + value + '</div>' +
+                '</div>';
+
+            document.getElementById('chitDetailsSummary').innerHTML =
+                summaryCell('Commence Date', formatShortDate(chit.commenceDate)) +
+                summaryCell('Monthly Installment', window.formatINR(monthly), 'text-amber-500 dark:text-amber-400') +
+                summaryCell('Paid Installments', paidCount + ' / ' + months + ' months') +
+                summaryCell('Accumulated Paid', window.formatINR(totalPaid), 'text-emerald-600 dark:text-emerald-400') +
+                summaryCell('Total Chit Value', window.formatINR(chit.value)) +
+                summaryCell('Due Day', dueDay + 'th of month');
+
+            const liftedEl = document.getElementById('chitDetailsLifted');
+            if (chit.isLifted) {
+                liftedEl.classList.remove('hidden');
+                liftedEl.innerHTML = '<div class="bg-amber-500/10 border border-amber-500/30 p-2.5 rounded-xl flex justify-between items-center text-xs">' +
+                    '<span class="text-amber-600 dark:text-amber-300 font-bold"><i class="fa-solid fa-gavel mr-1"></i> Lifted: ' + window.formatINR(chit.liftedAmount) + '</span>' +
+                    '<span class="text-rose-500 dark:text-rose-400 font-black">Interest: ' + window.formatINR(chit.monthlyInterest) + '/mo</span>' +
+                '</div>';
+            } else {
+                liftedEl.classList.add('hidden');
+                liftedEl.innerHTML = '';
+            }
+
+            // Build the installment schedule dates
+            let baseMonth = null;
+            if (chit.commenceDate) {
+                const parsed = new Date(chit.commenceDate + 'T00:00:00');
+                if (!isNaN(parsed.getTime())) baseMonth = new Date(parsed.getFullYear(), parsed.getMonth(), 1);
+            }
+            if (!baseMonth) {
+                const now = new Date();
+                baseMonth = new Date(now.getFullYear(), now.getMonth() - Math.max(paidCount - 1, 0), 1);
+            }
+
+            let runningTotal = 0;
+            const rows = [];
+            for (let i = 1; i <= months; i++) {
+                const monthDate = new Date(baseMonth.getFullYear(), baseMonth.getMonth() + (i - 1), 1);
+                const lastDay = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0).getDate();
+                const installmentDate = new Date(monthDate.getFullYear(), monthDate.getMonth(), Math.min(dueDay, lastDay));
+                const isPaid = i <= paidCount;
+                if (isPaid) runningTotal += monthly;
+
+                const dateLabel = installmentDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+                rows.push('<tr class="border-t border-slate-700/40 ' + (isPaid ? '' : 'opacity-45') + '">' +
+                    '<td class="px-1.5 py-1.5 font-semibold whitespace-nowrap">' + dateLabel +
+                        (isPaid
+                            ? ' <i class="fa-solid fa-circle-check text-emerald-500 text-[10px]"></i>'
+                            : ' <span class="text-[9px] uppercase tracking-wide text-slate-500">Pending</span>') +
+                    '</td>' +
+                    '<td class="px-1.5 py-1.5 text-right font-bold ' + (isPaid ? 'text-slate-800 dark:text-slate-100' : 'text-slate-500') + '">' + (isPaid ? window.formatINR(monthly) : '–') + '</td>' +
+                    '<td class="px-1.5 py-1.5 text-right font-black ' + (isPaid ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500') + '">' + (isPaid ? window.formatINR(runningTotal) : '–') + '</td>' +
+                '</tr>');
+            }
+
+            const tableBody = document.getElementById('chitDetailsTableBody');
+            tableBody.innerHTML = rows.length > 0
+                ? rows.join('')
+                : '<tr><td colspan="3" class="px-3 py-3 text-center text-slate-500 italic">No installments configured.</td></tr>';
+
+            document.getElementById('chitDetailsTableHint').innerText = paidCount + ' of ' + months + ' paid';
+
+            const payBtn = document.getElementById('chitDetailsPayBtn');
+            if (paidCount >= months) {
+                payBtn.disabled = true;
+                payBtn.classList.add('opacity-40', 'cursor-not-allowed');
+                payBtn.innerText = 'All Installments Paid';
+            } else {
+                payBtn.disabled = false;
+                payBtn.classList.remove('opacity-40', 'cursor-not-allowed');
+                payBtn.innerText = '+ Pay Month (' + (paidCount + 1) + '/' + months + ')';
+            }
+
+            window.openModal('chitDetailsModal');
+        };
+
+        window.payChitFromDetails = function() {
+            const id = document.getElementById('chitDetailsId').value;
+            if (!id) return;
+            window.incrementChitPaid(id);
+            window.openChitDetailsModal(id);
+        };
+
+        window.navigateChitDetails = function(delta) {
+            const id = document.getElementById('chitDetailsId').value;
+            const chits = appData.chits || [];
+            const currentIndex = chits.findIndex(c => c.id === id);
+            if (currentIndex === -1) return;
+            const target = chits[currentIndex + delta];
+            if (target) window.openChitDetailsModal(target.id);
+        };
+
+        window.confirmDeleteChit = function(id) {
+            const chit = (appData.chits || []).find(c => c.id === id);
+            if (!chit) return;
+            window.pendingDeleteChitId = id;
+            document.getElementById('confirmDeleteChitMessage').textContent =
+                'Delete "' + chit.title + '"? This will permanently remove this chit and its payment records. This cannot be undone.';
+            window.openModal('confirmDeleteChitModal');
+        };
+
+        window.executeDeleteChit = function() {
+            const id = window.pendingDeleteChitId;
+            window.pendingDeleteChitId = null;
+            window.closeModal('confirmDeleteChitModal');
+            if (id) window.deleteItem('chits', id);
         };
 
         /* Pigmy Modals & Logic */
@@ -4558,7 +5296,8 @@
                 employees: Array.isArray(data.employees) ? data.employees : [],
                 lending: Array.isArray(data.lending) ? data.lending : [],
                 liabilities: Array.isArray(data.liabilities) ? data.liabilities : [],
-                snapshots: Array.isArray(data.snapshots) ? data.snapshots : []
+                snapshots: Array.isArray(data.snapshots) ? data.snapshots : [],
+                netWorthHistory: Array.isArray(data.netWorthHistory) ? data.netWorthHistory : []
             };
 
             window.appData = appData;
