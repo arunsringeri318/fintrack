@@ -1243,11 +1243,16 @@
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div class="theme-card border p-5 rounded-2xl space-y-4">
-                        <h3 class="text-base font-bold text-emerald-400 flex items-center justify-between border-b border-slate-800 pb-2">
-                            <span><i class="fa-solid fa-circle-plus mr-2"></i> Assets Breakdown</span>
-                            <span class="text-xs text-slate-400" id="nwAssetsCount">0 items</span>
-                        </h3>
-                        <div id="nwAssetsList" class="space-y-3"></div>
+                        <button onclick="toggleCollapsible('nwAssetsList', 'nwAssetsChevron')" class="w-full flex items-center justify-between border-b border-slate-800 pb-2 text-left">
+                            <h3 class="text-base font-bold text-emerald-400 flex items-center">
+                                <i class="fa-solid fa-circle-plus mr-2"></i> Assets Breakdown
+                            </h3>
+                            <span class="flex items-center gap-2 flex-shrink-0">
+                                <span class="text-xs text-slate-400" id="nwAssetsCount">0 items</span>
+                                <i class="fa-solid fa-chevron-down text-slate-400 text-xs transition-transform duration-300" id="nwAssetsChevron"></i>
+                            </span>
+                        </button>
+                        <div id="nwAssetsList" class="hidden space-y-3"></div>
                     </div>
 
                     <div class="theme-card border p-5 rounded-2xl space-y-4">
@@ -1257,6 +1262,23 @@
                         </h3>
                         <div id="nwLiabilitiesList" class="space-y-3"></div>
                     </div>
+                </div>
+
+                <!-- Liability Chit Register -->
+                <div class="theme-card border p-5 rounded-2xl space-y-4">
+                    <div class="border-b border-slate-800 pb-2 space-y-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="text-base font-bold text-rose-400 flex items-center">
+                                <i class="fa-solid fa-hand-holding-dollar mr-2"></i> Liability Chit Register
+                            </h3>
+                            <button onclick="openAddLiabilityChitModal()" class="bg-rose-600 hover:bg-rose-500 text-white px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 shadow-md flex-shrink-0">
+                                <i class="fa-solid fa-plus"></i><span>Add</span>
+                            </button>
+                        </div>
+                        <div class="text-xs text-slate-400" id="liabChitsCountText">0 Active · ₹ 0 Owed</div>
+                    </div>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Money other people invest in you through chits. The accumulated amount counts as a liability in your net worth.</p>
+                    <div id="liabilityChitsList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
                 </div>
             </section>
 
@@ -1695,19 +1717,19 @@
         </div>
     </div>
 
-    <!-- Confirm Delete Chit Modal -->
+    <!-- Confirm Delete Modal (chits / liability chits) -->
     <div id="confirmDeleteChitModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
         <div class="theme-card border w-full max-w-sm rounded-2xl p-5 shadow-2xl space-y-4">
             <div class="flex items-center space-x-2.5">
                 <div class="w-9 h-9 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-500 flex items-center justify-center flex-shrink-0">
                     <i class="fa-solid fa-triangle-exclamation"></i>
                 </div>
-                <h3 class="font-bold text-base">Delete Chit?</h3>
+                <h3 class="font-bold text-base" id="confirmDeleteTitle">Delete?</h3>
             </div>
             <p class="text-xs text-slate-400 leading-relaxed" id="confirmDeleteChitMessage"></p>
             <div class="flex gap-3 pt-1">
                 <button onclick="closeModal('confirmDeleteChitModal')" class="w-1/2 py-2.5 rounded-xl border border-slate-700 text-xs text-slate-300 hover:bg-slate-800">Cancel</button>
-                <button onclick="executeDeleteChit()" class="w-1/2 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs text-white font-bold">Delete</button>
+                <button onclick="executeDeleteItem()" class="w-1/2 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs text-white font-bold">Delete</button>
             </div>
         </div>
     </div>
@@ -2142,6 +2164,110 @@
                     <button type="submit" class="w-1/2 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs text-white font-bold">Save Liability</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Add / Edit Liability Chit Modal -->
+    <div id="addLiabilityChitModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="theme-card border w-full max-w-md rounded-2xl p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                <h3 class="font-bold text-base" id="liabChitModalTitle">Add Liability Chit</h3>
+                <button onclick="closeModal('addLiabilityChitModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form id="formLiabilityChit" onsubmit="handleSaveLiabilityChit(event)" class="space-y-3">
+                <input type="hidden" id="liabChitEditId" value="">
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Chit Title</label>
+                    <input type="text" id="liabChitTitle" required placeholder="e.g. Office Chit - Ramesh" class="w-full theme-card-sub border rounded-xl p-2.5 text-xs focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Investor / Member Name</label>
+                    <input type="text" id="liabChitInvestor" required placeholder="e.g. Ramesh" class="w-full theme-card-sub border rounded-xl p-2.5 text-xs focus:outline-none focus:border-indigo-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">Chit Value (₹)</label>
+                        <input type="number" id="liabChitValue" required placeholder="100000" class="w-full theme-card-sub border rounded-xl p-2.5 text-xs focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">Monthly Installment (₹)</label>
+                        <input type="number" id="liabChitMonthly" required placeholder="5000" class="w-full theme-card-sub border rounded-xl p-2.5 text-xs focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Maturity Amount (₹)</label>
+                    <input type="number" id="liabChitMaturityAmount" placeholder="e.g. 120000" class="w-full theme-card-sub border rounded-xl p-2.5 text-xs focus:outline-none focus:border-indigo-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">Total Months</label>
+                        <input type="number" id="liabChitMonths" required placeholder="20" class="w-full theme-card-sub border rounded-xl p-2.5 text-xs focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">Due Day (1-31)</label>
+                        <input type="number" id="liabChitDate" required min="1" max="31" placeholder="10" class="w-full theme-card-sub border rounded-xl p-2.5 text-xs focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">Paid Installments</label>
+                        <input type="number" id="liabChitPaidCount" required placeholder="0" class="w-full theme-card-sub border rounded-xl p-2.5 text-xs focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">Commence Date</label>
+                        <input type="date" id="liabChitCommenceDate" class="w-full theme-card-sub border rounded-xl p-2.5 text-xs focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+                <div class="pt-2 flex gap-3">
+                    <button type="button" onclick="closeModal('addLiabilityChitModal')" class="w-1/2 py-2.5 rounded-xl border border-slate-700 text-xs text-slate-300 hover:bg-slate-800">Cancel</button>
+                    <button type="submit" class="w-1/2 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs text-white font-bold">Save Liability Chit</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Liability Chit Details Modal -->
+    <div id="liabilityChitDetailsModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="theme-card border w-full max-w-lg rounded-2xl p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-start border-b border-slate-800 pb-3 gap-2">
+                <div class="min-w-0">
+                    <h3 class="font-bold text-base truncate" id="liabChitDetailsTitle">Liability Chit Details</h3>
+                    <p class="text-[11px] text-slate-400 truncate" id="liabChitDetailsSubtitle"></p>
+                </div>
+                <div class="flex items-center gap-1 flex-shrink-0">
+                    <button id="liabChitDetailsPrevBtn" onclick="navigateLiabilityChitDetails(-1)" title="Previous Chit" class="w-7 h-7 rounded-lg border border-slate-700 text-slate-400 hover:text-rose-400 hover:border-rose-500/40 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition">
+                        <i class="fa-solid fa-chevron-left text-[10px]"></i>
+                    </button>
+                    <button id="liabChitDetailsNextBtn" onclick="navigateLiabilityChitDetails(1)" title="Next Chit" class="w-7 h-7 rounded-lg border border-slate-700 text-slate-400 hover:text-rose-400 hover:border-rose-500/40 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition">
+                        <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                    </button>
+                    <button onclick="closeModal('liabilityChitDetailsModal')" class="text-slate-400 hover:text-white ml-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+            </div>
+            <input type="hidden" id="liabChitDetailsId" value="">
+            <div id="liabChitDetailsSummary" class="grid grid-cols-2 gap-1.5 text-xs"></div>
+            <div class="border-t border-slate-700/60 pt-3 space-y-2">
+                <div class="flex items-center justify-between">
+                    <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Installments</h4>
+                    <span class="text-[10px] font-semibold text-slate-500" id="liabChitDetailsTableHint"></span>
+                </div>
+                <div class="max-h-56 overflow-y-auto border border-slate-700/60 rounded-xl">
+                    <table class="w-full text-[10px]">
+                        <thead class="sticky top-0 bg-slate-900/95 backdrop-blur text-[8px] uppercase tracking-wider text-white">
+                            <tr>
+                                <th class="text-left px-1.5 py-2 whitespace-nowrap">Date</th>
+                                <th class="text-right px-1.5 py-2 whitespace-nowrap">Paid Amount</th>
+                                <th class="text-right px-1.5 py-2 whitespace-nowrap">Total Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="liabChitDetailsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-1">
+                <button onclick="closeModal('liabilityChitDetailsModal')" class="py-2.5 px-4 rounded-xl border border-slate-700 text-xs text-slate-300 hover:bg-slate-800">Close</button>
+                <button id="liabChitDetailsPayBtn" onclick="payLiabilityChitFromDetails()" class="text-[11px] font-extrabold text-rose-600 dark:text-rose-400 hover:text-rose-500 bg-rose-500/10 border border-rose-500/30 px-3 py-2 rounded-lg transition">+ Receive Month</button>
+            </div>
         </div>
     </div>
 
@@ -2640,6 +2766,7 @@
                         employees: Array.isArray(cloudData.employees) ? cloudData.employees : [],
                         lending: Array.isArray(cloudData.lending) ? cloudData.lending : [],
                         liabilities: Array.isArray(cloudData.liabilities) ? cloudData.liabilities : [],
+                        liabilityChits: Array.isArray(cloudData.liabilityChits) ? cloudData.liabilityChits : [],
                         snapshots: Array.isArray(cloudData.snapshots) ? cloudData.snapshots : [],
                         netWorthHistory: Array.isArray(cloudData.netWorthHistory) ? cloudData.netWorthHistory : []
                     };
@@ -2788,6 +2915,7 @@
             }
 
             document.querySelectorAll('[id^="chitMenu-"]').forEach(menu => menu.classList.add('hidden'));
+            document.querySelectorAll('[id^="liabChitMenu-"]').forEach(menu => menu.classList.add('hidden'));
         });
 
         window.copyToClipboard = function(text) {
@@ -2859,7 +2987,8 @@
             expenses: [],
             employees: [],
             lending: [],
-            liabilities: []
+            liabilities: [],
+            liabilityChits: []
         };
 
         let appData = null;
@@ -2885,6 +3014,7 @@
                     if (!appData.employees) appData.employees = [];
                     if (!appData.lending) appData.lending = [];
                     if (!appData.liabilities) appData.liabilities = [];
+                    if (!appData.liabilityChits) appData.liabilityChits = [];
                     if (!appData.snapshots) appData.snapshots = [];
                     if (!Array.isArray(appData.netWorthHistory)) appData.netWorthHistory = [];
                 } catch (e) {
@@ -2926,7 +3056,8 @@
             const totalCash = (appData.cashAccounts||[]).reduce((sum, c) => sum + Number(c.amount), 0);
             const totalLent = (appData.lending||[]).reduce((sum, l) => sum + Number(l.amount), 0);
             const totalAssets = stocksCurrent + totalChitsPaidValue + totalFDs + totalInsuranceSurrender + totalCash + totalLent;
-            const totalLiabilities = (appData.liabilities||[]).reduce((sum, l) => sum + Number(l.amount), 0);
+            const liabilityChitsOwed = (appData.liabilityChits||[]).reduce((sum, c) => sum + (Number(c.monthly||0) * Number(c.paidCount||0)), 0);
+            const totalLiabilities = (appData.liabilities||[]).reduce((sum, l) => sum + Number(l.amount), 0) + liabilityChitsOwed;
             const netWorth = totalAssets - totalLiabilities;
 
             const stateCopy = JSON.parse(JSON.stringify(appData));
@@ -2967,7 +3098,8 @@
                 lending: (d.lending || []).reduce((sum, l) => sum + Number(l.amount || 0), 0)
             };
             const assets = Object.keys(breakdown).reduce((sum, key) => sum + breakdown[key], 0);
-            const liabilities = (d.liabilities || []).reduce((sum, l) => sum + Number(l.amount || 0), 0);
+            const liabilityChitsOwed = (d.liabilityChits || []).reduce((sum, chit) => sum + (Number(chit.monthly || 0) * Number(chit.paidCount || 0)), 0);
+            const liabilities = (d.liabilities || []).reduce((sum, l) => sum + Number(l.amount || 0), 0) + liabilityChitsOwed;
             return { breakdown, assets, liabilities, netWorth: assets - liabilities };
         };
 
@@ -3041,6 +3173,7 @@
             if (!appData.pigmies) appData.pigmies = [];
             if (!appData.insurance) appData.insurance = [];
             if (!appData.digitalDocs) appData.digitalDocs = [];
+            if (!appData.liabilityChits) appData.liabilityChits = [];
 
             const totalChitsPaidValue = (appData.chits||[]).reduce((sum, c) => sum + (c.monthly * c.paidCount), 0);
             const totalLiftedInterest = (appData.chits||[]).reduce((sum, c) => sum + (c.isLifted ? Number(c.monthlyInterest || 0) : 0), 0);
@@ -3065,7 +3198,8 @@
             const atharvTotal = (appData.expenses||[]).filter(e => e.kid === 'Kid 2' || e.kid === k2Name).reduce((sum, e) => sum + Number(e.amount), 0);
 
             const totalAssets = stocksCurrent + totalChitsPaidValue + totalPigmySaved + totalFDs + totalInsuranceSurrender + totalCash + totalLent;
-            const totalLiabilities = (appData.liabilities||[]).reduce((sum, l) => sum + Number(l.amount), 0);
+            const liabilityChitsOwed = (appData.liabilityChits||[]).reduce((sum, c) => sum + (Number(c.monthly||0) * Number(c.paidCount||0)), 0);
+            const totalLiabilities = (appData.liabilities||[]).reduce((sum, l) => sum + Number(l.amount), 0) + liabilityChitsOwed;
             const netWorth = totalAssets - totalLiabilities;
 
             document.getElementById('headerNetworthDisplay').innerText = window.formatINR(netWorth);
@@ -3082,6 +3216,7 @@
             window.renderNetWorthView(totalAssets, totalLiabilities, netWorth, stocksCurrent, totalChitsPaidValue, totalPigmySaved, totalLent, totalFDs, totalInsuranceSurrender, totalCash);
             window.renderNetWorthHistory();
             window.renderMonthlyFlowTile();
+            window.renderLiabilityChitRegister();
             window.renderCharts();
             if (typeof window.updateProfileLabelsInUI === 'function') {
                 window.updateProfileLabelsInUI();
@@ -3839,13 +3974,14 @@
                 }).join('');
             }
 
-            const elNLC = document.getElementById('nwLiabCount'); if (elNLC) elNLC.innerText = (appData.liabilities || []).length + ' Debt Items';
+            const liabilityChits = appData.liabilityChits || [];
+            const elNLC = document.getElementById('nwLiabCount'); if (elNLC) elNLC.innerText = ((appData.liabilities || []).length + liabilityChits.length) + ' Debt Items';
             const liabContainer = document.getElementById('nwLiabilitiesList');
             if (liabContainer) {
-                if ((appData.liabilities || []).length === 0) {
+                if ((appData.liabilities || []).length === 0 && liabilityChits.length === 0) {
                     liabContainer.innerHTML = '<p class="text-xs text-slate-500">No liabilities recorded.</p>';
                 } else {
-                    liabContainer.innerHTML = appData.liabilities.map(l => {
+                    const loanRows = (appData.liabilities || []).map(l => {
                         return '<div class="p-3 rounded-xl theme-card-sub border flex justify-between items-center">' +
                                '<div><p class="font-bold text-xs">' + l.name + '</p>' +
                                '<span class="text-[10px] text-rose-500 dark:text-rose-400 font-semibold">Active Loan</span></div>' +
@@ -3855,6 +3991,18 @@
                                '<button onclick="deleteItem(\'liabilities\', \'' + l.id + '\')" class="text-slate-500 hover:text-rose-400 text-xs"><i class="fa-solid fa-trash"></i></button>' +
                                '</div></div>';
                     }).join('');
+                    const chitRows = liabilityChits.map(c => {
+                        const owed = Number(c.monthly || 0) * Number(c.paidCount || 0);
+                        return '<div class="p-3 rounded-xl theme-card-sub border flex justify-between items-center">' +
+                               '<div><p class="font-bold text-xs">' + c.title + '</p>' +
+                               '<span class="text-[10px] text-amber-500 dark:text-amber-400 font-semibold">Chit Liability · ' + (c.investor || 'Investor') + '</span></div>' +
+                               '<div class="flex items-center space-x-3">' +
+                               '<span class="font-black text-xs text-rose-500 dark:text-rose-400">' + window.formatINR(owed) + '</span>' +
+                               '<button onclick="openEditLiabilityChitModal(\'' + c.id + '\')" class="text-slate-500 hover:text-indigo-400 text-xs"><i class="fa-solid fa-pen-to-square"></i></button>' +
+                               '<button onclick="confirmDeleteLiabilityChit(\'' + c.id + '\')" class="text-slate-500 hover:text-rose-400 text-xs"><i class="fa-solid fa-trash"></i></button>' +
+                               '</div></div>';
+                    }).join('');
+                    liabContainer.innerHTML = loanRows + chitRows;
                 }
             }
         };
@@ -4298,7 +4446,8 @@
             const totalCash = (appData.cashAccounts||[]).reduce((sum, c) => sum + Number(c.amount), 0);
             const totalLent = (appData.lending||[]).reduce((sum, l) => sum + Number(l.amount), 0);
             const totalAssets = stocksCurrent + totalChitsPaidValue + totalFDs + totalInsuranceSurrender + totalCash + totalLent;
-            const totalLiabilities = (appData.liabilities||[]).reduce((sum, l) => sum + Number(l.amount), 0);
+            const liabilityChitsOwed = (appData.liabilityChits||[]).reduce((sum, c) => sum + (Number(c.monthly||0) * Number(c.paidCount||0)), 0);
+            const totalLiabilities = (appData.liabilities||[]).reduce((sum, l) => sum + Number(l.amount), 0) + liabilityChitsOwed;
             const netWorth = totalAssets - totalLiabilities;
 
             const stateCopy = JSON.parse(JSON.stringify(appData));
@@ -4590,20 +4739,273 @@
             if (target) window.openChitDetailsModal(target.id);
         };
 
-        window.confirmDeleteChit = function(id) {
-            const chit = (appData.chits || []).find(c => c.id === id);
-            if (!chit) return;
-            window.pendingDeleteChitId = id;
+        window.confirmDeleteItem = function(collection, id, label) {
+            const item = (appData[collection] || []).find(entry => entry.id === id);
+            if (!item) return;
+            window.pendingDeleteTarget = { collection, id };
+            const titleEl = document.getElementById('confirmDeleteTitle');
+            if (titleEl) titleEl.innerText = 'Delete ' + label + '?';
             document.getElementById('confirmDeleteChitMessage').textContent =
-                'Delete "' + chit.title + '"? This will permanently remove this chit and its payment records. This cannot be undone.';
+                'Delete "' + (item.title || item.name || label) + '"? This will permanently remove it and its records. This cannot be undone.';
             window.openModal('confirmDeleteChitModal');
         };
 
-        window.executeDeleteChit = function() {
-            const id = window.pendingDeleteChitId;
-            window.pendingDeleteChitId = null;
+        window.executeDeleteItem = function() {
+            const target = window.pendingDeleteTarget;
+            window.pendingDeleteTarget = null;
             window.closeModal('confirmDeleteChitModal');
-            if (id) window.deleteItem('chits', id);
+            if (target) window.deleteItem(target.collection, target.id);
+        };
+
+        window.confirmDeleteChit = function(id) {
+            window.confirmDeleteItem('chits', id, 'Chit');
+        };
+
+        window.confirmDeleteLiabilityChit = function(id) {
+            window.confirmDeleteItem('liabilityChits', id, 'Liability Chit');
+        };
+
+        window.executeDeleteChit = function() {
+            window.executeDeleteItem();
+        };
+
+        /* Liability Chit Register Logic */
+        window.openAddLiabilityChitModal = function() {
+            const form = document.getElementById('formLiabilityChit');
+            if (form) form.reset();
+            document.getElementById('liabChitEditId').value = '';
+            document.getElementById('liabChitModalTitle').innerText = 'Add Liability Chit';
+            window.openModal('addLiabilityChitModal');
+        };
+
+        window.openEditLiabilityChitModal = function(id) {
+            const chit = (appData.liabilityChits || []).find(c => c.id === id);
+            if (!chit) return;
+            document.getElementById('liabChitEditId').value = chit.id;
+            document.getElementById('liabChitTitle').value = chit.title;
+            document.getElementById('liabChitInvestor').value = chit.investor || '';
+            document.getElementById('liabChitValue').value = chit.value;
+            document.getElementById('liabChitMonthly').value = chit.monthly;
+            document.getElementById('liabChitMaturityAmount').value = chit.maturityAmount || '';
+            document.getElementById('liabChitMonths').value = chit.months;
+            document.getElementById('liabChitDate').value = chit.date;
+            document.getElementById('liabChitPaidCount').value = chit.paidCount;
+            document.getElementById('liabChitCommenceDate').value = chit.commenceDate || '';
+            document.getElementById('liabChitModalTitle').innerText = 'Edit Liability Chit';
+            window.openModal('addLiabilityChitModal');
+        };
+
+        window.handleSaveLiabilityChit = function(e) {
+            e.preventDefault();
+            if (!appData.liabilityChits) appData.liabilityChits = [];
+            const editId = document.getElementById('liabChitEditId').value;
+            const item = {
+                id: editId || 'lc_' + Date.now(),
+                title: document.getElementById('liabChitTitle').value,
+                investor: document.getElementById('liabChitInvestor').value,
+                value: Number(document.getElementById('liabChitValue').value),
+                monthly: Number(document.getElementById('liabChitMonthly').value),
+                maturityAmount: Number(document.getElementById('liabChitMaturityAmount').value) || 0,
+                months: Number(document.getElementById('liabChitMonths').value),
+                date: Number(document.getElementById('liabChitDate').value),
+                paidCount: Number(document.getElementById('liabChitPaidCount').value),
+                commenceDate: document.getElementById('liabChitCommenceDate').value
+            };
+
+            if (editId) {
+                const idx = appData.liabilityChits.findIndex(c => c.id === editId);
+                if (idx !== -1) appData.liabilityChits[idx] = item;
+            } else {
+                appData.liabilityChits.push(item);
+            }
+
+            window.saveAppData();
+            window.closeModal('addLiabilityChitModal');
+            window.renderAllViews();
+            window.showToast('Liability chit saved!');
+        };
+
+        window.incrementLiabilityChitPaid = function(id) {
+            const chit = (appData.liabilityChits || []).find(c => c.id === id);
+            if (chit && chit.paidCount < chit.months) {
+                chit.paidCount += 1;
+                window.saveAppData();
+                window.renderAllViews();
+                window.showToast('Liability chit installment received for ' + chit.title);
+            }
+        };
+
+        window.toggleLiabilityChitMenu = function(event, id) {
+            if (event) event.stopPropagation();
+            document.querySelectorAll('[id^="liabChitMenu-"]').forEach(menu => {
+                if (menu.id !== 'liabChitMenu-' + id) menu.classList.add('hidden');
+            });
+            const menu = document.getElementById('liabChitMenu-' + id);
+            if (menu) menu.classList.toggle('hidden');
+        };
+
+        window.renderLiabilityChitRegister = function() {
+            const listEl = document.getElementById('liabilityChitsList');
+            const countEl = document.getElementById('liabChitsCountText');
+            if (!listEl) return;
+
+            const chits = appData.liabilityChits || [];
+            const totalOwed = chits.reduce((sum, c) => sum + (Number(c.monthly || 0) * Number(c.paidCount || 0)), 0);
+            if (countEl) countEl.innerText = chits.length + ' Active · ' + window.formatINR(totalOwed) + ' Owed';
+
+            if (chits.length === 0) {
+                listEl.innerHTML = '<p class="text-xs text-slate-500 col-span-2 italic">No liability chits yet. Add one when someone invests money in you.</p>';
+                return;
+            }
+
+            listEl.innerHTML = chits.map(c => {
+                const months = Number(c.months) || 0;
+                const paidCount = Math.min(Number(c.paidCount) || 0, months);
+                const monthly = Number(c.monthly) || 0;
+                const owed = monthly * paidCount;
+                const pct = months > 0 ? ((paidCount / months) * 100).toFixed(0) : '0';
+                const isComplete = paidCount >= months;
+
+                return '<div onclick="openLiabilityChitDetailsModal(\'' + c.id + '\')" class="theme-card-sub border rounded-2xl p-4 space-y-3 relative cursor-pointer hover:border-rose-500/50 transition active:scale-[0.99]">' +
+                    '<div class="flex justify-between items-start gap-2">' +
+                        '<div class="min-w-0">' +
+                            '<h4 class="font-bold text-sm truncate">' + c.title + '</h4>' +
+                            '<p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Investor: ' + (c.investor || 'N/A') + '</p>' +
+                        '</div>' +
+                        '<div class="relative flex-shrink-0" onclick="event.stopPropagation()">' +
+                            '<button onclick="toggleLiabilityChitMenu(event, \'' + c.id + '\')" title="More Actions" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-500/10 transition"><i class="fa-solid fa-ellipsis-vertical text-xs"></i></button>' +
+                            '<div id="liabChitMenu-' + c.id + '" class="hidden absolute right-0 mt-1 w-32 theme-card border rounded-xl shadow-2xl z-20 p-1 space-y-0.5">' +
+                                '<button onclick="openEditLiabilityChitModal(\'' + c.id + '\')" class="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-rose-500/10 hover:text-rose-500 flex items-center gap-2 transition"><i class="fa-solid fa-pen-to-square text-[10px]"></i> Edit</button>' +
+                                '<button onclick="confirmDeleteLiabilityChit(\'' + c.id + '\')" class="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-rose-500 hover:bg-rose-500/10 flex items-center gap-2 transition"><i class="fa-solid fa-trash text-[10px]"></i> Delete</button>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="grid grid-cols-2 gap-2 text-xs pt-1 border-t border-slate-300 dark:border-slate-800/80">' +
+                        '<div><span class="text-[10px] text-slate-500 dark:text-slate-400">Monthly:</span><div class="font-black text-amber-500 dark:text-amber-400">' + window.formatINR(monthly) + '</div></div>' +
+                        '<div><span class="text-[10px] text-slate-500 dark:text-slate-400">Owed:</span><div class="font-black text-rose-500 dark:text-rose-400">' + window.formatINR(owed) + '</div></div>' +
+                    '</div>' +
+                    (Number(c.maturityAmount) > 0 ? '<div class="flex justify-between items-center text-[10px] font-bold"><span class="text-slate-500 dark:text-slate-400">Maturity Amount</span><span class="text-indigo-500 dark:text-indigo-400">' + window.formatINR(c.maturityAmount) + '</span></div>' : '') +
+                    '<div class="w-full bg-slate-200 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">' +
+                        '<div class="bg-rose-500 h-full" style="width: ' + pct + '%"></div>' +
+                    '</div>' +
+                    '<div class="flex items-center justify-between pt-1 gap-2">' +
+                        '<span class="text-[10px] font-bold text-slate-500 dark:text-slate-400">' + paidCount + ' / ' + months + ' months received (' + pct + '%)</span>' +
+                        '<button onclick="event.stopPropagation(); incrementLiabilityChitPaid(\'' + c.id + '\')" ' + (isComplete ? 'disabled' : '') + ' class="text-[11px] font-extrabold text-rose-600 dark:text-rose-400 hover:text-rose-500 bg-rose-500/10 border border-rose-500/30 px-2.5 py-1 rounded-lg transition ' + (isComplete ? 'opacity-40 cursor-not-allowed' : '') + '">' +
+                            (isComplete ? 'Completed' : '+ Receive Month (' + (paidCount + 1) + '/' + months + ')') +
+                        '</button>' +
+                    '</div>' +
+                '</div>';
+            }).join('');
+        };
+
+        window.openLiabilityChitDetailsModal = function(id) {
+            const chit = (appData.liabilityChits || []).find(c => c.id === id);
+            if (!chit) return;
+
+            const months = Number(chit.months) || 0;
+            const monthly = Number(chit.monthly) || 0;
+            const paidCount = Math.min(Number(chit.paidCount) || 0, months);
+            const owed = monthly * paidCount;
+            const dueDay = Math.min(Math.max(Number(chit.date) || 1, 1), 31);
+
+            document.getElementById('liabChitDetailsId').value = chit.id;
+            document.getElementById('liabChitDetailsTitle').innerText = chit.title;
+            document.getElementById('liabChitDetailsSubtitle').innerText = 'Investor: ' + (chit.investor || 'N/A');
+
+            const list = appData.liabilityChits || [];
+            const currentIndex = list.findIndex(c => c.id === chit.id);
+            const prevBtn = document.getElementById('liabChitDetailsPrevBtn');
+            const nextBtn = document.getElementById('liabChitDetailsNextBtn');
+            if (prevBtn) prevBtn.disabled = currentIndex <= 0;
+            if (nextBtn) nextBtn.disabled = currentIndex === -1 || currentIndex >= list.length - 1;
+
+            const formatShortDate = (val) => {
+                if (!val) return 'N/A';
+                const d = new Date(val + 'T00:00:00');
+                if (isNaN(d.getTime())) return val;
+                const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+                return String(d.getDate()).padStart(2, '0') + ' ' + monthNames[d.getMonth()] + ' ' + String(d.getFullYear()).slice(-2);
+            };
+
+            const summaryCell = (label, value, valueClass) =>
+                '<div class="theme-card-sub border rounded-lg px-2 py-1">' +
+                    '<div class="text-[9px] text-slate-500 dark:text-slate-400">' + label + '</div>' +
+                    '<div class="font-black text-[11px] ' + (valueClass || '') + '">' + value + '</div>' +
+                '</div>';
+
+            document.getElementById('liabChitDetailsSummary').innerHTML =
+                summaryCell('Commence Date', formatShortDate(chit.commenceDate)) +
+                summaryCell('Monthly Installment', window.formatINR(monthly), 'text-amber-500 dark:text-amber-400') +
+                summaryCell('Paid Installments', paidCount + ' / ' + months + ' months') +
+                summaryCell('Accumulated Owed', window.formatINR(owed), 'text-rose-500 dark:text-rose-400') +
+                summaryCell('Total Chit Value', window.formatINR(chit.value)) +
+                summaryCell('Maturity Amount', window.formatINR(chit.maturityAmount), 'text-indigo-500 dark:text-indigo-400') +
+                summaryCell('Due Day', dueDay + 'th of month');
+
+            let baseMonth = null;
+            if (chit.commenceDate) {
+                const parsed = new Date(chit.commenceDate + 'T00:00:00');
+                if (!isNaN(parsed.getTime())) baseMonth = new Date(parsed.getFullYear(), parsed.getMonth(), 1);
+            }
+            if (!baseMonth) {
+                const now = new Date();
+                baseMonth = new Date(now.getFullYear(), now.getMonth() - Math.max(paidCount - 1, 0), 1);
+            }
+
+            let runningTotal = 0;
+            const rows = [];
+            for (let i = 1; i <= months; i++) {
+                const monthDate = new Date(baseMonth.getFullYear(), baseMonth.getMonth() + (i - 1), 1);
+                const lastDay = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0).getDate();
+                const installmentDate = new Date(monthDate.getFullYear(), monthDate.getMonth(), Math.min(dueDay, lastDay));
+                const isPaid = i <= paidCount;
+                if (isPaid) runningTotal += monthly;
+
+                const dateLabel = installmentDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+                rows.push('<tr class="border-t border-slate-700/40 ' + (isPaid ? '' : 'opacity-45') + '">' +
+                    '<td class="px-1.5 py-1.5 font-semibold whitespace-nowrap">' + dateLabel +
+                        (isPaid
+                            ? ' <i class="fa-solid fa-circle-check text-emerald-500 text-[10px]"></i>'
+                            : ' <span class="text-[9px] uppercase tracking-wide text-slate-500">Pending</span>') +
+                    '</td>' +
+                    '<td class="px-1.5 py-1.5 text-right font-bold ' + (isPaid ? 'text-slate-800 dark:text-slate-100' : 'text-slate-500') + '">' + (isPaid ? window.formatINR(monthly) : '–') + '</td>' +
+                    '<td class="px-1.5 py-1.5 text-right font-black ' + (isPaid ? 'text-rose-500 dark:text-rose-400' : 'text-slate-500') + '">' + (isPaid ? window.formatINR(runningTotal) : '–') + '</td>' +
+                '</tr>');
+            }
+
+            document.getElementById('liabChitDetailsTableBody').innerHTML = rows.length > 0
+                ? rows.join('')
+                : '<tr><td colspan="3" class="px-3 py-3 text-center text-slate-500 italic">No installments configured.</td></tr>';
+            document.getElementById('liabChitDetailsTableHint').innerText = paidCount + ' of ' + months + ' received';
+
+            const payBtn = document.getElementById('liabChitDetailsPayBtn');
+            if (paidCount >= months) {
+                payBtn.disabled = true;
+                payBtn.classList.add('opacity-40', 'cursor-not-allowed');
+                payBtn.innerText = 'All Installments Received';
+            } else {
+                payBtn.disabled = false;
+                payBtn.classList.remove('opacity-40', 'cursor-not-allowed');
+                payBtn.innerText = '+ Receive Month (' + (paidCount + 1) + '/' + months + ')';
+            }
+
+            window.openModal('liabilityChitDetailsModal');
+        };
+
+        window.navigateLiabilityChitDetails = function(delta) {
+            const id = document.getElementById('liabChitDetailsId').value;
+            const list = appData.liabilityChits || [];
+            const currentIndex = list.findIndex(c => c.id === id);
+            if (currentIndex === -1) return;
+            const target = list[currentIndex + delta];
+            if (target) window.openLiabilityChitDetailsModal(target.id);
+        };
+
+        window.payLiabilityChitFromDetails = function() {
+            const id = document.getElementById('liabChitDetailsId').value;
+            if (!id) return;
+            window.incrementLiabilityChitPaid(id);
+            window.openLiabilityChitDetailsModal(id);
         };
 
         /* Pigmy Modals & Logic */
@@ -5296,6 +5698,7 @@
                 employees: Array.isArray(data.employees) ? data.employees : [],
                 lending: Array.isArray(data.lending) ? data.lending : [],
                 liabilities: Array.isArray(data.liabilities) ? data.liabilities : [],
+                liabilityChits: Array.isArray(data.liabilityChits) ? data.liabilityChits : [],
                 snapshots: Array.isArray(data.snapshots) ? data.snapshots : [],
                 netWorthHistory: Array.isArray(data.netWorthHistory) ? data.netWorthHistory : []
             };
